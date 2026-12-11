@@ -1,0 +1,6 @@
+# Sourced for every zsh invocation. Keep this file fast and side-effect free.
+
+if [[ -f "${HOME}/.cargo/env" ]]; then
+  # shellcheck disable=SC1091
+  source "${HOME}/.cargo/env"
+fi

@@ -1,0 +1,7 @@
+{{- if eq .profile "office" -}}
+dofile(hs.configdir .. "/private/config.office.lua")
+{{- else if eq .profile "tmp" -}}
+dofile(hs.configdir .. "/private/config.tmp.lua")
+{{- else -}}
+dofile(hs.configdir .. "/private/config.home.lua")
+{{- end }}

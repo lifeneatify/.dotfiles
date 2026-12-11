@@ -1,0 +1,73 @@
+# Ghostty config (chezmoi → ~/.config/ghostty/config)
+# Base: Ghostty-friendly defaults. Notes mark habits borrowed from iTerm2 Default.
+# Font: brew cask font-hack-nerd-font (HackNFM / Hack Nerd Font Mono)
+
+# --- Appearance ---
+# Follow macOS light/dark appearance (Ghostty themes; not locked to iTerm palette).
+theme = light:Tango Light,dark:Tango Dark
+
+# Slight glass; iTerm Default uses fully opaque — keep a light translucency here.
+background-opacity = 0.95
+background-blur = 20
+
+# Optional wallpaper:
+# background-image = ~/Pictures/wallpaper.png
+# background-image-opacity = 0.3
+# background-image-fit = cover
+
+macos-titlebar-style = tabs
+unfocused-split-opacity = 0.9
+
+# Selection colors from iTerm Default (smoother when switching apps).
+selection-background = #b3d7ff
+selection-foreground = #000000
+
+# --- Font (iTerm Default: HackNFM-Regular 15) ---
+font-family = "Hack Nerd Font Mono"
+font-size = 15
+font-thicken = true
+font-feature = calt
+font-feature = liga
+
+# --- Window ---
+window-save-state = always
+window-inherit-working-directory = true
+window-inherit-font-size = true
+# Match iTerm Custom Directory = home for the first window.
+working-directory = home
+# Initial grid size (iTerm Default 80x25); later overridden by saved state when present.
+window-width = 80
+window-height = 25
+window-padding-x = 4
+window-padding-y = 4
+window-padding-balance = true
+
+# --- Quick Terminal (Ghostty-only) ---
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+quick-terminal-screen = main
+quick-terminal-position = top
+quick-terminal-size = 50%
+quick-terminal-autohide = true
+quick-terminal-animation-duration = 0.15
+
+# --- Shell integration ---
+shell-integration-features = cursor,sudo,title,ssh-terminfo,ssh-env
+
+# --- Scrollback ---
+# Keep a large buffer (Ghostty strength). iTerm Default only keeps ~1000 lines.
+scrollback-limit = 50000000
+
+# --- Cursor / bell (iTerm: block, no blink, visual attention) ---
+cursor-style = block
+cursor-style-blink = false
+bell-features = system,attention,title
+
+# --- Terminal type (iTerm: xterm-256color; better remote/compat than xterm-ghostty) ---
+term = xterm-256color
+
+# --- Input / clipboard (iTerm-like) ---
+mouse-hide-while-typing = true
+copy-on-select = clipboard
+clipboard-trim-trailing-spaces = true
+confirm-close-surface = true
+macos-option-as-alt = true

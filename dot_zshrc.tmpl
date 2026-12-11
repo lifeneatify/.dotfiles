@@ -1,0 +1,376 @@
+{{- $profile := .profile -}}
+export LANG=en_US.UTF-8
+export LC_CTYPE=en_US.UTF-8
+export DOTFILES_PROFILE="{{ $profile }}"
+export DOTFILES_WORKSPACE="{{ .paths.workspace }}"
+export EDITOR="${EDITOR:-nvim}"
+
+setopt no_nomatch
+
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+fi
+
+typeset -U path PATH
+for dotfiles_bin in \
+  "$HOME/.local/bin" \
+  "$HOME/.cargo/bin" \
+  "$HOME/.opencode/bin" \
+  "$HOME/.bun/bin" \
+  "$HOME/.grok/bin"
+do
+  [[ -d "${dotfiles_bin}" ]] && path=("${dotfiles_bin}" $path)
+done
+
+# mise supplies the pnpm binary. PNPM_HOME is only the global-package shim
+# dir (pnpm 12 errors if $PNPM_HOME/bin is missing from PATH). Append it so
+# those shims stay behind mise and Homebrew.
+if [[ "$(uname -s)" == Darwin ]]; then
+  export PNPM_HOME="${HOME}/Library/pnpm"
+else
+  export PNPM_HOME="${PNPM_HOME:-${HOME}/.local/share/pnpm}"
+fi
+path=(${path:#${PNPM_HOME}})
+path=(${path:#${PNPM_HOME}/bin})
+path+=("${PNPM_HOME}" "${PNPM_HOME}/bin")
+
+if [[ -d "${HOME}/.grok/completions/zsh" ]]; then
+  fpath=("${HOME}/.grok/completions/zsh" $fpath)
+fi
+
+export PATH
+unset dotfiles_bin
+
+# ---- history ----
+HISTFILE="${HOME}/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt append_history share_history
+setopt hist_ignore_dups hist_ignore_space hist_verify
+setopt extended_history hist_reduce_blanks inc_append_history
+
+# ---- completion (must run before antidote / syntax-highlighting) ----
+# oh-my-zsh left CASE_SENSITIVE unset, so `vim br` matched Brewfile*.
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+# oh-my-zsh lib/completion.zsh sets this empty. Default WORDCHARS includes
+# / . _ ~, so Ctrl+W treats ~/.ssh/known_hosts as a single word.
+WORDCHARS=''
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+autoload -Uz compinit
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+
+backward-delete-to-slash() {
+  local WORDCHARS=${WORDCHARS//\//}
+  zle .backward-delete-word
+}
+zle -N backward-delete-to-slash
+
+# Must be set before zsh-autosuggestions loads so its widget list includes it.
+ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(dotfiles-accept-or-eol)
+
+if [[ -f "${HOME}/.local/share/antidote/antidote.zsh" ]]; then
+  source "${HOME}/.local/share/antidote/antidote.zsh"
+  if [[ -f "${HOME}/.zsh_plugins.txt" ]]; then
+    antidote load < "${HOME}/.zsh_plugins.txt"
+  fi
+fi
+
+# Vi line editing, matching the old oh-my-zsh vi-mode plugin.
+# Esc enters vicmd; v there opens $EDITOR (nvim) on the current command.
+# KEYTIMEOUT is in tenths of a second so Esc is not held for the multi-key delay.
+# Set this before fzf's key bindings so they attach to viins/vicmd.
+bindkey -v
+export KEYTIMEOUT=1
+
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey -M vicmd 'v' edit-command-line
+
+# Ctrl+E accepts a gray autosuggestion (must be ignored by autosuggestions
+# rebind — otherwise it wraps as "modify" and clears POSTDISPLAY first).
+# Also bound in vicmd so the same key works after Esc.
+dotfiles-accept-or-eol() {
+  if (( $#POSTDISPLAY )); then
+    BUFFER="${BUFFER}${POSTDISPLAY}"
+    POSTDISPLAY=""
+    CURSOR=${#BUFFER}
+  else
+    zle .end-of-line
+  fi
+}
+zle -N dotfiles-accept-or-eol
+bindkey -M viins '^E' dotfiles-accept-or-eol
+bindkey -M vicmd '^E' dotfiles-accept-or-eol
+
+# Insert-mode shortcuts the emacs map had and viins does not.
+# Without these, viins leaves ^B/^F as self-insert so they appear to "do nothing".
+bindkey -M viins '^A' beginning-of-line
+bindkey -M viins '^B' backward-char
+bindkey -M viins '^F' forward-char
+bindkey -M viins '^D' delete-char
+bindkey -M viins '^K' kill-line
+bindkey -M viins '^R' history-incremental-search-backward
+bindkey -M viins '^P' up-line-or-history
+bindkey -M viins '^N' down-line-or-history
+bindkey -M viins '^W' backward-kill-word
+bindkey -M viins '^U' backward-kill-line
+# Word moves: Karabiner maps Ctrl+V/T → Option+Left/Right; Ghostty sends Esc+b/f.
+# Emacs map has these; viins does not unless we bind them.
+bindkey -M viins '^[b' backward-word
+bindkey -M viins '^[f' forward-word
+bindkey -M viins '^[B' backward-word
+bindkey -M viins '^[F' forward-word
+bindkey -M viins '^[[1;3D' backward-word
+bindkey -M viins '^[[1;3C' forward-word
+
+if [[ -f "${HOME}/.fzf.zsh" ]]; then
+  source "${HOME}/.fzf.zsh"
+elif command -v brew >/dev/null 2>&1; then
+  dotfiles_fzf_prefix="$(brew --prefix fzf 2>/dev/null || true)"
+  if [[ -n "${dotfiles_fzf_prefix}" ]]; then
+    [[ -f "${dotfiles_fzf_prefix}/shell/completion.zsh" ]] && source "${dotfiles_fzf_prefix}/shell/completion.zsh"
+    [[ -f "${dotfiles_fzf_prefix}/shell/key-bindings.zsh" ]] && source "${dotfiles_fzf_prefix}/shell/key-bindings.zsh"
+  fi
+  unset dotfiles_fzf_prefix
+fi
+
+if command -v zoxide >/dev/null 2>&1; then
+  # autojump muscle memory: j/ji keep their completions, and `alias z='exit'`
+  # below no longer shadows zoxide's default `z` command.
+  eval "$(zoxide init zsh --cmd j)"
+fi
+
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
+
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi
+
+for dotfiles_secrets_loader in \
+  "$HOME/.config/dotfiles/secrets-load.sh" \
+  "$HOME/.dotfiles/scripts/secrets-load.sh"
+do
+  if [[ -f "${dotfiles_secrets_loader}" ]]; then
+    source "${dotfiles_secrets_loader}"
+    break
+  fi
+done
+unset dotfiles_secrets_loader
+
+alias ..='cd ../'
+alias ...='cd ../../'
+alias ....='cd ../../../'
+alias .....='cd ../../../../'
+alias ......='cd ../../../../../'
+alias .1='cd ../'
+alias .2='cd ../../'
+alias .3='cd ../../../'
+alias .4='cd ../../../../'
+alias .5='cd ../../../../../'
+alias cd..='cd ..'
+
+alias :q='exit'
+alias q='exit'
+alias ex='exit'
+alias z='exit'
+
+alias b='brew'
+alias bi='brew install'
+alias bs='brew search'
+alias bci='brew install --cask --appdir="/Applications"'
+alias bcu='brew uninstall --cask'
+
+alias c='clear'
+alias cp='cp -iv'
+alias mv='mv -v'
+alias rm='rm -vi'
+alias ping='ping -c 5'
+alias grep='grep --color=auto'
+alias egrep='egrep --color=auto'
+alias fgrep='fgrep --color=auto'
+
+# ls helpers (were heavily used in the old zshrc)
+if [[ "$(uname -s)" == Darwin ]]; then
+  alias ls='ls -G'
+else
+  alias ls='ls -FH --color=auto'
+fi
+alias lsa='ls -al'
+alias dir='ls -1'
+alias lsd='ls -ld *(-/DN)'
+alias lss='du -sh *'
+
+alias g='git'
+# omz-style short aliases (daily); keep custom names where they already differ
+alias ga='git add'
+alias gaa='git add --all'
+alias gapa='git add --patch'
+alias gau='git add --update'
+alias gb='git branch'
+alias gba='git branch --all'
+alias gbd='git branch --delete'
+alias gcl='git clone'
+alias gcl1='git clone --depth 1'
+alias gc='git commit --verbose'
+alias gcm='git commit -m'
+alias gcmsg='git commit -m'
+alias gcam='git commit -a -m'
+alias gco='git checkout'
+alias gcod='git checkout develop'
+alias gcom='git checkout master'
+alias gcbn='git checkout -b'
+alias gd='git diff'
+alias gdd='git did'
+alias gdf='git diff > diff.txt'
+alias gdn='g did --name-only'
+alias gdca='git diff --cached'
+alias gds='git diff --staged'
+alias gf='git fetch'
+alias gfo='git fetch origin'
+alias gfs='git flow feature start'
+alias gff='git flow feature finish'
+alias gl='git pull'
+alias gpl='git pull'
+alias gplo='git pull origin'
+alias gplod='git pull origin develop'
+alias gplom='git pull origin master'
+alias gplud='git pull upstream develop'
+alias gplum='git pull upstream master'
+alias gp='git push'
+alias gps='git push'
+alias gpsod='git push origin develop'
+alias gpsom='git push origin master'
+alias gst='git status'
+alias gt='git status'
+alias gss='git status -s'
+alias gsw='git switch'
+alias gswc='git switch -c'
+alias glh='git log --oneline | head'
+# Delete merged feature branches. Checkout -b is gcbn (omz uses gcb for that).
+alias gbc="git branch --merged | grep 'feature' | xargs -n 1 git branch -d"
+alias gcb="git branch --merged | grep 'feature' | xargs -n 1 git branch -d"
+
+alias nv='nvim -p'
+alias v='nvim -p'
+alias vi='nvim -p'
+alias vim='nvim -p'
+alias vd='nvim -d'
+alias vs='code '
+alias vz='$EDITOR ~/.zshrc'
+alias vc='$EDITOR ~/.ssh/config'
+alias vsc='$EDITOR ~/.ssh/config'
+alias vsk='$EDITOR ~/.ssh/known_hosts'
+alias vt='$EDITOR ~/.tmux.conf'
+
+alias pa='pnpm add'
+alias pad='pnpm add -D'
+alias pi='pnpm install'
+alias pr='pnpm remove'
+alias prd='pnpm run dev'
+alias prt='pnpm run test'
+alias prte='pnpm run test:e2e:ci:full'
+alias npt='pnpm exec playwright test'
+alias nptd='pnpm exec playwright test --debug'
+alias nptu='pnpm exec playwright test --ui'
+alias nr='pnpm dlx playwright codegen'
+alias n='node'
+
+alias t='tree'
+alias t2='tree -L 2'
+alias t3='tree -L 3'
+alias tl='tree -L'
+
+alias tx='tmux'
+alias txa='tmux attach'
+alias txc='tmux new -s'
+alias txw='tmux attach -t work'
+
+alias cs='cursor'
+alias oc='opencode'
+alias cc='agent'
+alias ccd='agent --dangerously-skip-permissions'
+alias op='opencode'
+
+alias do='docker'
+alias doc='docker container'
+alias dol='docker logs'
+alias dc='docker compose'
+alias dcd='docker compose down'
+alias dcr='docker compose restart'
+alias dcrm='docker compose rm'
+alias dcu='docker compose up'
+
+alias lns='ln -s'
+alias sha='shasum -a 256 '
+alias untar='tar -zxvf '
+alias wget='wget -c'
+alias 7za='7z a -mhe=on '
+alias 7zap='7z a -mhe=on -p '
+alias pc='pbcopy <'
+alias csc='cat ~/.ssh/config'
+alias f='find | grep'
+
+alias wm='workmux'
+alias wma='workmux add'
+alias wmc='workmux close'
+alias wmd='workmux remove'
+alias wml='workmux list'
+alias wmm='workmux merge'
+alias wmo='workmux open'
+alias wmr='workmux remove'
+
+alias -g G='|grep'
+alias -g L='|less'
+alias -g S='&> /dev/null &'
+
+o() {
+  if command -v open >/dev/null 2>&1; then
+    open "$@"
+  else
+    xdg-open "$@"
+  fi
+}
+
+w() {
+  local dir="${DOTFILES_WORKSPACE/#\~/${HOME}}"
+  if [[ -d "${dir}" ]]; then
+    cd -- "${dir}"
+  else
+    printf 'workspace not found: %s\n' "${dir}" >&2
+    return 1
+  fi
+}
+
+ws() {
+  w "$@"
+}
+
+todo() {
+  if command -v rg >/dev/null 2>&1; then
+    rg --hidden --glob '!.git' 'TODO' "${1:-.}"
+  else
+    grep -R 'TODO' "${1:-.}"
+  fi
+}
+
+fixme() {
+  if command -v rg >/dev/null 2>&1; then
+    rg --hidden --glob '!.git' 'FIXME' "${1:-.}"
+  else
+    grep -R 'FIXME' "${1:-.}"
+  fi
+}
+
+{{- if eq $profile "office" }}
+if [[ -f "${HOME}/.config/dotfiles/zsh/office.zsh" ]]; then
+  source "${HOME}/.config/dotfiles/zsh/office.zsh"
+fi
+{{- end }}
+
+if [[ -f "${HOME}/.zshrc.local" ]]; then
+  source "${HOME}/.zshrc.local"
+fi

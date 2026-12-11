@@ -1,0 +1,131 @@
+[user]
+    name = {{ .git.name }}
+    email = {{ .git.email }}
+{{- if eq .profile "office" }}
+# Work identity only under ~/Workspace/git/company/ (see ~/.config/dotfiles/gitconfig.work).
+[includeIf "gitdir:{{ .chezmoi.homeDir }}/Workspace/git/company/"]
+    path = {{ .chezmoi.homeDir }}/.config/dotfiles/gitconfig.work
+{{- end }}
+[core]
+    editor = nvim
+    excludesfile = ~/.gitignore_global
+    whitespace = trailing-space,space-before-tab,indent-with-non-tab
+    quotepath = false
+    autocrlf = input
+    ignorecase = false
+    filemode = false
+    pager = less -x1,5
+[color]
+    ui = auto
+    diff = auto
+    status = auto
+[push]
+    default = current
+[pull]
+    rebase = false
+[init]
+    defaultBranch = master
+[help]
+    autocorrect = 1
+[mergetool]
+    keepBackup = false
+[submodule]
+    recurse = true
+[alias]
+    amend = commit --amend
+    ap = commit --amend
+    append = commit --amend
+    br = branch
+
+    ci = commit
+    cm = commit -a -m
+    cma = commit --amend
+
+    co = checkout
+    com = checkout master
+    cod = checkout develop
+    cof = checkout feature
+    cob = checkout bugfix
+    cor = checkout release
+
+    df = diff
+    dft = difftool
+    di = diff
+    did = diff develop
+    dt = difftool
+
+    fl = flow
+    fi = flow init
+    fli = flow init
+    flfs = flow feature start
+    flff = flow feature finish
+    flrs = flow release start
+    flrf = flow release finish
+    fs = flow feature start
+    frs = flow release start
+    frf = flow release finish
+    ff = flow feature finish
+
+    ft = fetch
+    fto = fetch origin
+    ftu = fetch upstream
+
+    force-push = push --force-with-lease
+    fp = push --force-with-lease
+
+    info = remote -v
+
+    last = log -1 HEAD
+    recent = log -5 HEAD
+
+    l = log --oneline --decorate -12 --color
+    lc = log --graph --color
+    lg = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --
+    ll = log --oneline --decorate --color
+
+    mg = merge
+    mgnf = merge --no-ff
+    md = merge --no-ff develop
+    mnf = merge --no-ff
+
+    pick = cherry-pick
+    pin = stash
+    pl = pull
+    plr = pull --rebase
+    pop = stash pop
+    pru = pull --rebase upstream
+    pro = pull --rebase origin
+    ps = push
+    pu = push
+    pud = pull upstream develop
+    pum = pull upstream master
+    pom = push origin master
+    pod = push origin develop
+
+    ra = remote add
+    rab = remote add bitbucket
+    rau = remote add upstream
+    rb = rebase
+    rba = rebase --abort
+    rbc = rebase --continue
+    rbd = rebase -i develop
+    rbi = rebase -i HEAD~
+
+    reset = reset HEAD --
+
+    sbi = submodule init
+    sbu = submodule update
+    sbp = submodule foreach git pull
+    sbc = submodule foreach git checkout master
+    st = status
+
+    trace = update-index --no-assume-unchanged
+    untrace = update-index --assume-unchanged
+
+    unstage = reset HEAD --
+    us = reset HEAD --
+
+    view = show
+
+    patch-dev = "!f() { BRANCH=$(git branch --show-current); BRANCH_ENCODED=${BRANCH//\\//-}; TIMESTAMP=$(date +%Y%m%d-%H%M%S); OUTPUT=\"patch-${BRANCH_ENCODED}-${TIMESTAMP}.patch\"; git diff ${1:-develop}...HEAD > \"$OUTPUT\" && echo \"Created: $OUTPUT\" && ls -lh \"$OUTPUT\"; }; f"
+    fix-rebase-issue = "!f() { git status && echo \"\\nConflicted files:\" && git diff --name-only --diff-filter=U && echo \"\\nNext steps:\\n1. Edit conflicted files\\n2. git add <resolved-files>\\n3. git rebase --continue\"; }; f"

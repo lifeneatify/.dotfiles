@@ -1,0 +1,11 @@
+# Office-only Git identity for repos under ~/Workspace/git/company/.
+# Copy to ~/.config/dotfiles/gitconfig.work and chmod 600.
+# Do not commit the real file — it stays machine-local.
+#
+#   mkdir -p ~/.config/dotfiles
+#   cp examples/gitconfig.work.example ~/.config/dotfiles/gitconfig.work
+#   chmod 600 ~/.config/dotfiles/gitconfig.work
+#
+[user]
+    name = CHANGE_ME_WORK_NAME
+    email = CHANGE_ME_WORK@example.com

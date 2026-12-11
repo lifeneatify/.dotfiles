@@ -1,0 +1,2 @@
+# Work-safe extras only. Keep this list lean and corp-policy friendly.
+cask "bitwarden"

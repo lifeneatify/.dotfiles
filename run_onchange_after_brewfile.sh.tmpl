@@ -1,0 +1,19 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# chezmoi-brewfile-sha256: {{ include "Brewfile" | sha256sum }}
+{{- if eq .profile "home" }}
+# chezmoi-brewfile-profile-sha256: {{ include "Brewfile.home" | sha256sum }}
+{{- else if eq .profile "office" }}
+# chezmoi-brewfile-profile-sha256: {{ include "Brewfile.office" | sha256sum }}
+{{- else if eq .profile "tmp" }}
+# chezmoi-brewfile-profile-sha256: {{ include "Brewfile.tmp" | sha256sum }}
+{{- end }}
+set -euo pipefail
+SRC="{{ .chezmoi.sourceDir }}"
+bundle() { brew bundle --no-upgrade --file="$1" || echo "WARN: brew bundle failed for $1 (fail-soft)" >&2; }
+bundle "$SRC/Brewfile"
+EXTRA="$SRC/Brewfile.{{ .profile }}"
+if [[ -f "$EXTRA" ]]; then
+  bundle "$EXTRA"
+fi
+{{- end -}}

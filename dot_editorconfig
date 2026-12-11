@@ -1,0 +1,27 @@
+# Managed by chezmoi (dot_editorconfig → ~/.editorconfig).
+# In-repo tools: bootstrap/pre-commit symlink .editorconfig → this file.
+# https://editorconfig.org
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+indent_style = space
+indent_size = 2
+
+[*.{sh,bash,zsh}]
+indent_style = space
+indent_size = 2
+
+[*.lua]
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+
+[*.json]
+indent_size = 4

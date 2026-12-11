@@ -1,0 +1,26 @@
+{{- $gui := eq .chezmoi.os "darwin" -}}
+{{- if hasKey . "gui" -}}
+{{- $gui = .gui -}}
+{{- end -}}
+{{- if not $gui }}
+dot_config/ghostty/**
+dot_config/karabiner/**
+dot_config/iterm2/**
+dot_config/mpv/**
+dot_hammerspoon/**
+"Library/Application Support/iTerm2/**"
+{{- end }}
+
+# never install repo tooling into $HOME
+scripts/
+examples/
+packages/
+tests/
+docs/
+.github/
+.githooks/
+Brewfile
+Brewfile.*
+README.md
+.gitignore
+.superpowers/

@@ -1,0 +1,9 @@
+{{- /* Rime lives in its own repo; chezmoi only clones/pulls into the Squirrel path. */ -}}
+{{- if eq .chezmoi.os "darwin" }}
+["Library/Rime"]
+    type = "git-repo"
+    url = "https://github.com/lifeneatify/Rime.git"
+    refreshPeriod = "168h"
+    ["Library/Rime".pull]
+        args = ["--ff-only"]
+{{- end }}

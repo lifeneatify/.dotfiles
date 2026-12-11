@@ -1,0 +1,6 @@
+.DS_Store
+*.swp
+*.bak
+.chezmoi.toml.local
+# Local symlink → dot_editorconfig for shfmt/IDE (created by bootstrap / pre-commit)
+.editorconfig
