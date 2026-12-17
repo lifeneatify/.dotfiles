@@ -14,6 +14,9 @@ source "${SCRIPT_DIR}/lib/os.sh"
 # shellcheck source=./lib/profile.sh
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/profile.sh"
+# shellcheck source=./lib/keyboard.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/keyboard.sh"
 
 failures=0
 ACTIVE_PROFILE=""
@@ -170,6 +173,36 @@ check_profile() {
     ok "profile source ${ACTIVE_PROFILE_SOURCE_FILE}"
   else
     warn "missing profile source ${ACTIVE_PROFILE_SOURCE_FILE}"
+  fi
+}
+
+check_keyboard_layout() {
+  local layout_file layout
+
+  dotfiles_gui || return 0
+
+  layout_file="$(dotfiles_keyboard_layout_file)"
+
+  if [[ -n "${DOTFILES_KEYBOARD_LAYOUT:-}" ]]; then
+    layout="$(dotfiles_keyboard_layout)"
+    if dotfiles_keyboard_layout_is_valid "${layout}"; then
+      ok "DOTFILES_KEYBOARD_LAYOUT=${layout}"
+    else
+      warn "invalid DOTFILES_KEYBOARD_LAYOUT: ${layout} (expected us or jis)"
+    fi
+    return
+  fi
+
+  if [[ ! -f "${layout_file}" ]]; then
+    warn "missing ${layout_file}; defaulting to us"
+    return
+  fi
+
+  layout="$(dotfiles_keyboard_layout)"
+  if dotfiles_keyboard_layout_is_valid "${layout}"; then
+    ok "built-in keyboard layout ${layout} (${layout_file})"
+  else
+    warn "invalid keyboard layout in ${layout_file}: ${layout} (expected us or jis)"
   fi
 }
 
@@ -344,6 +377,7 @@ main() {
   check_repo_location
   check_secrets
   check_profile
+  check_keyboard_layout
   check_profile_git_identity
 
   check_command mise

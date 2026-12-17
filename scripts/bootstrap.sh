@@ -9,6 +9,9 @@ export DOTFILES_SOURCE_DIR="${DOTFILES_SOURCE_DIR:-${REPO_DIR}}"
 # shellcheck source=./lib/os.sh
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/os.sh"
+# shellcheck source=./lib/keyboard.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/keyboard.sh"
 
 CHEZMOI_VERSION="v2.75.0"
 
@@ -27,11 +30,14 @@ Usage: scripts/bootstrap.sh [options]
   (default)     show what would change; never writes to $HOME
   --apply       run chezmoi apply after showing the diff (asks for confirmation)
   --yes         skip the confirmation prompt (for non-interactive use)
+  --keyboard-layout us|jis
+                set the built-in keyboard layout (macOS only; default: us)
   --no-link     accepted for compatibility; ~/.dotfiles is the checkout, not a symlink
   -h, --help    show this help
 
 Environment:
-  DOTFILES_PROFILE   override the active profile (home|office|tmp|linux)
+  DOTFILES_PROFILE            override the active profile (home|office|tmp|linux)
+  DOTFILES_KEYBOARD_LAYOUT    built-in keyboard layout (us|jis)
 EOF
 }
 
@@ -112,6 +118,69 @@ ensure_secrets_example() {
   fi
 
   chmod 600 "${target}" 2>/dev/null || true
+}
+
+ensure_keyboard_layout() {
+  local requested="$1" assume_yes="$2"
+  local target layout answer
+
+  dotfiles_gui || return 0
+
+  target="$(dotfiles_keyboard_layout_file)"
+
+  # Writing through the legacy ~/.config symlink would modify the archived repo.
+  if [[ -L "${HOME}/.config" ]]; then
+    log "$HOME/.config is a symlink; skipping keyboard-layout"
+    return 0
+  fi
+
+  if [[ -z "${requested}" ]]; then
+    requested="$(printf '%s' "${DOTFILES_KEYBOARD_LAYOUT:-}" | tr -d '[:space:]')"
+  fi
+
+  if [[ -n "${requested}" ]]; then
+    layout="${requested}"
+  elif [[ -f "${target}" ]]; then
+    layout="$(tr -d '[:space:]' <"${target}")"
+    if [[ -z "${layout}" ]]; then
+      layout="us"
+    fi
+  elif ((assume_yes)) || [[ ! -t 0 ]]; then
+    layout="us"
+    warn "keyboard layout not set; defaulting to ${layout} (use --keyboard-layout us|jis)"
+  else
+    while true; do
+      printf 'Built-in keyboard layout [us] (us/jis): '
+      if ! read -r answer; then
+        layout="us"
+        warn "could not read keyboard layout; defaulting to ${layout}"
+        break
+      fi
+      answer="$(printf '%s' "${answer}" | tr -d '[:space:]')"
+      if [[ -z "${answer}" ]]; then
+        layout="us"
+        break
+      fi
+      if dotfiles_keyboard_layout_is_valid "${answer}"; then
+        layout="${answer}"
+        break
+      fi
+      warn "invalid keyboard layout: ${answer} (expected us or jis)"
+    done
+  fi
+
+  if ! dotfiles_keyboard_layout_is_valid "${layout}"; then
+    warn "invalid keyboard layout: ${layout} (expected us or jis)"
+    return 1
+  fi
+
+  mkdir -p "$(dirname "${target}")"
+  if [[ ! -f "${target}" ]] || [[ "$(tr -d '[:space:]' <"${target}")" != "${layout}" ]]; then
+    printf '%s\n' "${layout}" >"${target}"
+    log "Set built-in keyboard layout to ${layout} (${target})"
+  else
+    log "Built-in keyboard layout: ${layout}"
+  fi
 }
 
 ensure_starship() {
@@ -245,12 +314,22 @@ EOF
 }
 
 main() {
-  local do_apply=0 assume_yes=0 create_link=1
+  local do_apply=0 assume_yes=0 create_link=1 keyboard_layout=""
 
   while (($# > 0)); do
     case "$1" in
     --apply) do_apply=1 ;;
     --yes) assume_yes=1 ;;
+    --keyboard-layout)
+      if (($# < 2)); then
+        warn "missing value for --keyboard-layout (expected us or jis)"
+        usage
+        exit 1
+      fi
+      keyboard_layout="$2"
+      shift
+      ;;
+    --keyboard-layout=*) keyboard_layout="${1#*=}" ;;
     --no-link) create_link=0 ;;
     -h | --help)
       usage
@@ -267,6 +346,7 @@ main() {
 
   ensure_chezmoi
   ensure_source_dir
+  ensure_keyboard_layout "${keyboard_layout}" "${assume_yes}"
   if [[ -d "${REPO_DIR}/.git" && -x "${REPO_DIR}/.githooks/pre-commit" ]]; then
     git -C "${REPO_DIR}" config core.hooksPath .githooks
   fi

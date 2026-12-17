@@ -55,8 +55,8 @@ defaults -currentHost write NSGlobalDomain com.apple.trackpad.threeFingerDragGes
 ###############################################################################
 echo "--> Keyboard"
 
-# Use F1-F12 as standard function keys (logout/reboot often required)
-defaults write NSGlobalDomain com.apple.keyboard.fnState -bool true
+# Use F1-F12 as media/feature keys, not standard function keys (logout/reboot often required)
+defaults write NSGlobalDomain com.apple.keyboard.fnState -bool false
 
 # Full Keyboard Access: All controls
 defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
@@ -64,7 +64,7 @@ defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
 # Remove Caps<->Control remapping left by older versions of this script.
 LAUNCH_AGENT_PLIST="${HOME}/Library/LaunchAgents/com.user.hidutil-caps-ctrl.plist"
 if [[ -f "${LAUNCH_AGENT_PLIST}" ]]; then
-  launchctl bootout "gui/$(id -u)" "${LAUNCH_AGENT_PLIST}" 2>/dev/null || \
+  launchctl bootout "gui/$(id -u)" "${LAUNCH_AGENT_PLIST}" 2>/dev/null ||
     launchctl unload -w "${LAUNCH_AGENT_PLIST}" 2>/dev/null || true
   rm -f "${LAUNCH_AGENT_PLIST}"
 fi
@@ -118,7 +118,7 @@ echo "--> Firewall"
 FIREWALL="/usr/libexec/ApplicationFirewall/socketfilterfw"
 if [[ -x "${FIREWALL}" ]]; then
   firewall_state="$("${FIREWALL}" --getglobalstate 2>/dev/null || true)"
-  if grep -qi "enabled" <<< "${firewall_state}"; then
+  if grep -qi "enabled" <<<"${firewall_state}"; then
     echo "    already enabled"
   else
     if run_sudo "${FIREWALL}" --setglobalstate on; then
@@ -156,7 +156,7 @@ check "host.enableSecondaryClick" "1" "$(defaults -currentHost read NSGlobalDoma
 check "host.cornerClickBehavior" "0" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior 2>/dev/null || echo missing)"
 check "three-finger-tap" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture 2>/dev/null || echo missing)"
 check "three-finger-drag" "1" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag 2>/dev/null || echo missing)"
-check "fn-as-standard" "1" "$(defaults read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo missing)"
+check "fn-as-standard" "0" "$(defaults read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo missing)"
 check "dock.orientation" "bottom" "$(defaults read com.apple.dock orientation 2>/dev/null || echo missing)"
 check "dock.autohide" "1" "$(defaults read com.apple.dock autohide 2>/dev/null || echo missing)"
 check "hotcorner.br" "10" "$(defaults read com.apple.dock wvous-br-corner 2>/dev/null || echo missing)"

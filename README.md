@@ -51,6 +51,8 @@ Bootstrap will:
 
 - Run `chezmoi init` if `chezmoi source-path` does not point at this checkout
 - The checkout **is** `~/.dotfiles` (not a symlink into `~/workspace`)
+- Ask for the built-in keyboard layout on macOS (default `us`) and store it in
+  `~/.config/dotfiles/keyboard-layout`
 - Ensure secrets example / antidote
 - On Linux: install apt packages from `packages/linux.txt`
 - On apply (darwin): run Brewfile install via chezmoi `run_onchange` (**fail-soft**), including the shared casks
@@ -92,6 +94,25 @@ chezmoi apply
 ```
 
 Note: switching profile updates configs; it does **not** uninstall Brew apps from another profile.
+
+### Switch built-in keyboard layout (macOS)
+
+The first bootstrap run asks for the built-in keyboard layout and stores it in
+`~/.config/dotfiles/keyboard-layout` (local only, never committed). To change it
+later:
+
+```sh
+./scripts/bootstrap.sh --keyboard-layout jis --apply
+# or directly:
+echo jis > ~/.config/dotfiles/keyboard-layout
+chezmoi apply
+```
+
+`us` swaps `caps_lock` and `left_control` on the built-in keyboard (A-left =
+tap Esc / hold Ctrl, bottom-left = Caps Lock). `jis` keeps the physical keys
+unswapped and applies the common JIS mappings (`backslash`, `international1`,
+`international3`, `japanese_eisuu`, `japanese_kana`, `right_command`).
+External keyboards are configured per device in `karabiner.json.tmpl`.
 
 ### Secrets
 
@@ -169,6 +190,7 @@ scripts/
   doctor.sh
   macos-defaults.sh
   secrets-load.sh
+  lib/keyboard.sh
   lib/os.sh
 examples/secrets.env.example
 packages/linux.txt

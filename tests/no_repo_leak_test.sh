@@ -20,7 +20,7 @@ status=0
 
 # Repo-only paths must not appear at all.
 for bad in scripts examples packages tests docs .github Brewfile Brewfile.home \
-  Brewfile.office Brewfile.tmp README.md .gitignore .chezmoiignore.tmpl \
+  Brewfile.office Brewfile.tmp README.md AGENTS.md .gitignore .chezmoiignore.tmpl \
   dot_zshrc.tmpl brewfile.sh; do
   if [[ -e "${DEST}/${bad}" ]]; then
     printf 'FAIL: repo path deployed to %s: %s\n' "$HOME" "${bad}" >&2

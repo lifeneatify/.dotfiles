@@ -1,53 +1,56 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+    push:
+        branches: [main]
+    pull_request:
 
 jobs:
-  lint:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
+    lint:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v4
 
-      - name: Install chezmoi
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" -t v2.75.0
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            - name: Install chezmoi
+              run: |
+                  mkdir -p "$HOME/.local/bin"
+                  sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" -t v2.75.0
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Install shellcheck
-        run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            brew install shellcheck
-          else
-            sudo apt-get update
-            sudo apt-get install -y shellcheck
-          fi
+            - name: Install shellcheck
+              run: |
+                  if [ "$RUNNER_OS" = "macOS" ]; then
+                    brew install shellcheck
+                  else
+                    sudo apt-get update
+                    sudo apt-get install -y shellcheck
+                  fi
 
-      - name: Render chezmoi config (profile + sourceDir)
-        run: chezmoi init --source "$PWD"
+            - name: Render chezmoi config (profile + sourceDir)
+              run: chezmoi init --source "$PWD"
 
-      - name: shellcheck
-        run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
+            - name: shellcheck
+              run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
 
-      - name: bash syntax
-        run: for f in scripts/*.sh scripts/lib/*.sh tests/*.sh; do bash -n "$f"; done
+            - name: bash syntax
+              run: for f in scripts/*.sh scripts/lib/*.sh tests/*.sh; do bash -n "$f"; done
 
-      - name: render zshrc
-        run: |
-          chezmoi execute-template < dot_zshrc.tmpl > /tmp/zshrc.rendered
-          zsh -n /tmp/zshrc.rendered
+            - name: keyboard layout tests
+              run: bash tests/keyboard_layout_test.sh
 
-      - name: dry-run apply
-        run: |
-          mkdir -p /tmp/dest
-          chezmoi apply --dry-run --destination /tmp/dest
+            - name: render zshrc
+              run: |
+                  chezmoi execute-template < dot_zshrc.tmpl > /tmp/zshrc.rendered
+                  zsh -n /tmp/zshrc.rendered
 
-      - name: no repo tooling in $HOME
-        run: bash tests/no_repo_leak_test.sh
+            - name: dry-run apply
+              run: |
+                  mkdir -p /tmp/dest
+                  chezmoi apply --dry-run --destination /tmp/dest
+
+            - name: no repo tooling in $HOME
+              run: bash tests/no_repo_leak_test.sh
