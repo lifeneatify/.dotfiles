@@ -30,15 +30,17 @@ defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool
 defaults -currentHost write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
 defaults write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
 
-# Secondary click = two-finger (not corner).
-# On macOS 26+/27, host-domain cornerClickBehavior must be 0 or System Settings
-# flips TrackpadRightClick back off.
-defaults write com.apple.AppleMultitouchTrackpad TrackpadRightClick -bool true
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadRightClick -bool true
-defaults write com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick -int 0
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadCornerSecondaryClick -int 0
-defaults -currentHost write NSGlobalDomain com.apple.trackpad.enableSecondaryClick -bool true
-defaults -currentHost write NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior -int 0
+# Secondary click = click in the bottom-right corner (not two-finger).
+# TrackpadCornerSecondaryClick: 1 = bottom-left, 2 = bottom-right.
+# On macOS 26+/27 the host-domain values below are what System Settings
+# persists for corner mode; they must match or System Settings flips the
+# selection back when it is opened.
+defaults write com.apple.AppleMultitouchTrackpad TrackpadRightClick -bool false
+defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadRightClick -bool false
+defaults write com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick -int 2
+defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadCornerSecondaryClick -int 2
+defaults -currentHost write NSGlobalDomain com.apple.trackpad.enableSecondaryClick -bool false
+defaults -currentHost write NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior -int 1
 
 # Three-finger tap: Lookup & data detectors
 defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture -int 2
@@ -130,12 +132,52 @@ else
 fi
 
 ###############################################################################
+# Screenshot shortcuts - swap file/clipboard shortcuts:
+#   28 full screen -> file      29 full screen -> clipboard
+#   30 selection   -> file      31 selection   -> clipboard
+#   parameters: [ascii, keycode, modifier mask]
+#   Cmd+Shift = 1179648, Cmd+Ctrl+Shift = 1441792
+###############################################################################
+echo "--> Screenshot shortcuts"
+
+SHOT_PLIST="${HOME}/Library/Preferences/com.apple.symbolichotkeys.plist"
+set_hotkey() {
+  local id="$1" ascii="$2" keycode="$3" mods="$4"
+  if ! /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:enabled true" "${SHOT_PLIST}" 2>/dev/null; then
+    echo "    warn: hotkey ${id} missing in ${SHOT_PLIST}"
+    return 0
+  fi
+  /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:value:parameters:0 ${ascii}" "${SHOT_PLIST}"
+  /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:value:parameters:1 ${keycode}" "${SHOT_PLIST}"
+  /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:value:parameters:2 ${mods}" "${SHOT_PLIST}"
+}
+
+if [[ -f "${SHOT_PLIST}" ]]; then
+  set_hotkey 28 51 20 1441792 # full screen -> file:      Cmd+Ctrl+Shift+3
+  set_hotkey 29 51 20 1179648 # full screen -> clipboard: Cmd+Shift+3
+  set_hotkey 30 52 21 1441792 # selection   -> file:      Cmd+Ctrl+Shift+4
+  set_hotkey 31 52 21 1179648 # selection   -> clipboard: Cmd+Shift+4
+  killall cfprefsd 2>/dev/null || true
+else
+  echo "    skipped (no ${SHOT_PLIST})"
+fi
+
+###############################################################################
 # Apply
 ###############################################################################
 echo "--> Restarting UI agents"
 # Do not kill cfprefsd here - it races with the verify reads below.
 killall Dock Finder SystemUIServer 2>/dev/null || true
 sleep 1
+
+# Apply trackpad and symbolic-hotkey changes immediately instead of waiting
+# for the next login.
+ACTIVATE_SETTINGS="/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings"
+if [[ -x "${ACTIVATE_SETTINGS}" ]]; then
+  "${ACTIVATE_SETTINGS}" -u || true
+else
+  echo "    skipped (activateSettings not found)"
+fi
 
 ###############################################################################
 # Verify (print actual values after write)
@@ -151,9 +193,10 @@ check() {
 }
 
 check "tap-to-click" "1" "$(defaults read com.apple.AppleMultitouchTrackpad Clicking 2>/dev/null || echo missing)"
-check "secondary-click" "1" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadRightClick 2>/dev/null || echo missing)"
-check "host.enableSecondaryClick" "1" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.enableSecondaryClick 2>/dev/null || echo missing)"
-check "host.cornerClickBehavior" "0" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior 2>/dev/null || echo missing)"
+check "secondary-click-corner" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick 2>/dev/null || echo missing)"
+check "secondary-click-twofinger" "0" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadRightClick 2>/dev/null || echo missing)"
+check "host.cornerClickBehavior" "1" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior 2>/dev/null || echo missing)"
+check "host.enableSecondaryClick" "0" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.enableSecondaryClick 2>/dev/null || echo missing)"
 check "three-finger-tap" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture 2>/dev/null || echo missing)"
 check "three-finger-drag" "1" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag 2>/dev/null || echo missing)"
 check "fn-as-standard" "0" "$(defaults read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo missing)"
