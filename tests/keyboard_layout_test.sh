@@ -38,7 +38,7 @@ else
   fail "missing scripts/lib/keyboard.sh"
 fi
 
-template="${REPO}/dot_config/karabiner/karabiner.json.tmpl"
+template="${REPO}/dot_config/private_karabiner/private_karabiner.json.tmpl"
 [[ -f "${template}" ]] || fail "missing ${template}"
 
 render() {

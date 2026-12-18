@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Single source of truth for built-in keyboard layout resolution in shell scripts.
 #
-# NOTE: karabiner.json.tmpl reads the same file directly (Go template cannot
+# NOTE: private_karabiner.json.tmpl reads the same file directly (Go template cannot
 # source this file). Keep both resolution orders in sync:
 #   1. DOTFILES_KEYBOARD_LAYOUT
 #   2. ~/.config/dotfiles/keyboard-layout

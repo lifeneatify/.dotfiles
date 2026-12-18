@@ -112,7 +112,7 @@ chezmoi apply
 tap Esc / hold Ctrl, bottom-left = Caps Lock). `jis` keeps the physical keys
 unswapped and applies the common JIS mappings (`backslash`, `international1`,
 `international3`, `japanese_eisuu`, `japanese_kana`, `right_command`).
-External keyboards are configured per device in `karabiner.json.tmpl`.
+External keyboards are configured per device in `private_karabiner.json.tmpl`.
 
 ### Secrets
 
