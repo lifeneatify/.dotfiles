@@ -63,6 +63,14 @@ defaults write NSGlobalDomain com.apple.keyboard.fnState -bool false
 # Full Keyboard Access: All controls
 defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
 
+# Disable smart quotes, smart dashes, and spelling autocorrection for code
+defaults write NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled -bool false
+defaults write NSGlobalDomain NSAutomaticDashSubstitutionEnabled -bool false
+defaults write NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
+
+# Speed up window resize animations
+defaults write NSGlobalDomain NSWindowResizeTime -float 0.001
+
 # Remove Caps<->Control remapping left by older versions of this script.
 LAUNCH_AGENT_PLIST="${HOME}/Library/LaunchAgents/com.user.hidutil-caps-ctrl.plist"
 if [[ -f "${LAUNCH_AGENT_PLIST}" ]]; then
@@ -200,6 +208,11 @@ check "host.enableSecondaryClick" "0" "$(defaults -currentHost read NSGlobalDoma
 check "three-finger-tap" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture 2>/dev/null || echo missing)"
 check "three-finger-drag" "1" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag 2>/dev/null || echo missing)"
 check "fn-as-standard" "0" "$(defaults read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo missing)"
+check "full-keyboard-access" "3" "$(defaults read NSGlobalDomain AppleKeyboardUIMode 2>/dev/null || echo missing)"
+check "smart-quotes" "0" "$(defaults read NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled 2>/dev/null || echo missing)"
+check "smart-dashes" "0" "$(defaults read NSGlobalDomain NSAutomaticDashSubstitutionEnabled 2>/dev/null || echo missing)"
+check "spelling-autocorrect" "0" "$(defaults read NSGlobalDomain NSAutomaticSpellingCorrectionEnabled 2>/dev/null || echo missing)"
+check "window-resize-time" "0.001" "$(defaults read NSGlobalDomain NSWindowResizeTime 2>/dev/null || echo missing)"
 check "dock.orientation" "bottom" "$(defaults read com.apple.dock orientation 2>/dev/null || echo missing)"
 check "dock.autohide" "1" "$(defaults read com.apple.dock autohide 2>/dev/null || echo missing)"
 check "hotcorner.br" "10" "$(defaults read com.apple.dock wvous-br-corner 2>/dev/null || echo missing)"
