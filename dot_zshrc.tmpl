@@ -116,6 +116,9 @@ bindkey -M viins '^P' up-line-or-history
 bindkey -M viins '^N' down-line-or-history
 bindkey -M viins '^W' backward-kill-word
 bindkey -M viins '^U' backward-kill-line
+# viins binds ^Y and ^_ to self-insert; restore Emacs kill-ring yank and undo.
+bindkey -M viins '^Y' yank
+bindkey -M viins '^_' undo
 # Word moves: Karabiner maps Ctrl+V/T → Option+Left/Right; Ghostty sends Esc+b/f.
 # Emacs map has these; viins does not unless we bind them.
 bindkey -M viins '^[b' backward-word
@@ -375,4 +378,9 @@ fi
 
 if [[ -f "${HOME}/.zshrc.local" ]]; then
   source "${HOME}/.zshrc.local"
+fi
+
+# Rex injects its CLI directory into terminals it opens; keep it first.
+if [ -n "${REX_BIN_DIR:-}" ]; then
+  export PATH="${REX_BIN_DIR}:${PATH}"
 fi

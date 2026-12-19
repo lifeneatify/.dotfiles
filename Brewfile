@@ -40,7 +40,7 @@ cask "hammerspoon"
 cask "iterm2"
 cask "itsycal"
 cask "karabiner-elements"
-cask "markedit"
+cask "markviewer"
 cask "squirrel-app"
 cask "ticktick"
 
