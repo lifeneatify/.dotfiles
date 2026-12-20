@@ -153,17 +153,6 @@ if command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"
 fi
 
-for dotfiles_secrets_loader in \
-  "$HOME/.config/dotfiles/secrets-load.sh" \
-  "$HOME/.dotfiles/scripts/secrets-load.sh"
-do
-  if [[ -f "${dotfiles_secrets_loader}" ]]; then
-    source "${dotfiles_secrets_loader}"
-    break
-  fi
-done
-unset dotfiles_secrets_loader
-
 alias ..='cd ../'
 alias ...='cd ../../'
 alias ....='cd ../../../'

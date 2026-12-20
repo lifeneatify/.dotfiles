@@ -119,10 +119,11 @@ External keyboards are configured per device in `private_karabiner.json.tmpl`.
 ```sh
 cp "$(chezmoi source-path)/examples/secrets.env.example" ~/.config/dotfiles/secrets.env
 chmod 600 ~/.config/dotfiles/secrets.env
-# edit tokens; loaded at shell start via scripts/secrets-load.sh (exported)
+# edit tokens; inject one per command with:
+secret-run JIRA_API_TOKEN -- <command>
 ```
 
-See [docs/SECRETS.md](docs/SECRETS.md). Bitwarden can replace the loader later without changing variable names.
+Secrets are not exported at shell start, so agents and child processes do not inherit them. See [docs/SECRETS.md](docs/SECRETS.md). Bitwarden can replace the helper later without changing variable names.
 
 ### Health check
 
@@ -184,12 +185,12 @@ Installed by `run_onchange_after_brewfile.sh.tmpl` when Brewfile(s) change. Fail
 Brewfile*                   # package sets
 dot_*                       # chezmoi-managed home files
 dot_config/                 # ~/.config/... (nvim, mise, iTerm2, …)
+dot_local/bin/secret-run    # on-demand secret injection helper
 dot_hammerspoon/            # ~/.hammerspoon (darwin)
 scripts/
   bootstrap.sh
   doctor.sh
   macos-defaults.sh
-  secrets-load.sh
   lib/keyboard.sh
   lib/os.sh
 examples/secrets.env.example
