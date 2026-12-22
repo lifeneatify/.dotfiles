@@ -155,6 +155,7 @@ Not run on every `chezmoi apply` — run when you want a reset of trackpad/Dock/
 
 - iTerm2 (v2.0; Ghostty after migration), Karabiner-Elements, Hammerspoon
 - Hammerspoon **private** launcher/hotkeys vary by profile (`home` vs `office` vs `tmp`)
+- Surfingkeys config at `~/.surfingkeys.js` (load it from the extension options)
 - Split Brewfiles (see below)
 
 ### Linux VPS
