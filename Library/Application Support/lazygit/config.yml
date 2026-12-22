@@ -1,0 +1,22 @@
+# Managed by chezmoi (source: Library/Application Support/lazygit/config.yml).
+# Lazygit keeps runtime state in state.yml in this directory; that file is unmanaged.
+
+os:
+    # Match core.editor = nvim in dot_gitconfig.tmpl.
+    editPreset: nvim
+
+customCommands:
+    # Bridge the existing `git patch-dev` alias into Lazygit.
+    - key: "Y"
+      context: "global"
+      command: "git patch-dev {{ .Form.BaseBranch | quote }}"
+      description: "Create patch against base branch (git patch-dev)"
+      prompts:
+          - type: "input"
+            title: "Base branch to diff against"
+            key: "BaseBranch"
+            initialValue: "develop"
+            suggestions:
+                preset: "branches"
+      output: "popup"
+      outputTitle: "patch-dev"
