@@ -1,6 +1,17 @@
 # Managed by chezmoi (source: Library/Application Support/lazygit/config.yml).
 # Lazygit keeps runtime state in state.yml in this directory; that file is unmanaged.
 
+gui:
+    # Nerd Font glyphs. The cask font-hack-nerd-font ships v3 glyphs.
+    nerdFontsVersion: "3"
+    showRandomTip: false
+    showCommandLog: false
+
+refresher:
+    refreshInterval: 3
+
+disableStartupPopups: true
+
 os:
     # Match core.editor = nvim in dot_gitconfig.tmpl.
     editPreset: nvim
@@ -20,3 +31,23 @@ customCommands:
                 preset: "branches"
       output: "popup"
       outputTitle: "patch-dev"
+
+    # Keep the existing git-flow / force-push habits available inside lazygit.
+    - key: "<c-f>"
+      context: "localBranches"
+      description: "git flow feature start"
+      command: "git flow feature start {{.Form.Name}}"
+      prompts:
+          - type: "input"
+            title: "feature name"
+            key: "Name"
+    - key: "<c-g>"
+      context: "global"
+      description: "git flow feature finish"
+      command: "git flow feature finish"
+      loadingText: "finishing feature"
+    - key: "<c-p>"
+      context: "global"
+      description: "push --force-with-lease"
+      command: "git push --force-with-lease"
+      loadingText: "pushing (force-with-lease)"

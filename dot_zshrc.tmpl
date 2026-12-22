@@ -243,6 +243,8 @@ alias gss='git status -s'
 alias gsw='git switch'
 alias gswc='git switch -c'
 alias glh='git log --oneline | head'
+# lazygit TUI (config: ~/Library/Application Support/lazygit/config.yml)
+alias lg='lazygit'
 # Delete merged feature branches. Checkout -b is gcbn (omz uses gcb for that).
 alias gbc="git branch --merged | grep 'feature' | xargs -n 1 git branch -d"
 alias gcb="git branch --merged | grep 'feature' | xargs -n 1 git branch -d"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Idempotent macOS defaults reset (tested against macOS 27.x / Darwin 27).
 # Safe to re-run: always force-writes the desired state.
-# Dock app icons are intentionally left untouched.
+# Dock app icons are pinned to a fixed minimal set via dockutil (skipped if missing).
 set -euo pipefail
 
 echo "==> Resetting macOS defaults (macOS $(sw_vers -productVersion))"
@@ -82,7 +82,7 @@ hidutil property --set '{"UserKeyMapping":[]}' >/dev/null 2>&1 || true
 defaults -currentHost delete -g "com.apple.keyboard.modifiermapping.0-0-0" 2>/dev/null || true
 
 ###############################################################################
-# Dock (behavior only - does not modify pinned apps)
+# Dock (behavior)
 ###############################################################################
 echo "--> Dock"
 
@@ -91,6 +91,40 @@ defaults write com.apple.dock autohide -bool true
 defaults write com.apple.dock minimize-to-application -bool true
 defaults write com.apple.dock mineffect -string scale
 defaults write com.apple.dock show-recents -bool false
+
+###############################################################################
+# Dock pinned items - Finder (always first), Apps, Launchpad, App Store,
+# iTerm2. Each item is checked for existence and skipped when absent.
+# Requires dockutil; skipped when it is not installed.
+###############################################################################
+echo "--> Dock items"
+
+dock_expected=0
+dock_apps=(
+  "/System/Library/CoreServices/Finder.app"
+  "/System/Applications/Apps.app"
+  "/System/Applications/Launchpad.app"
+  "/System/Applications/App Store.app"
+  "/Applications/iTerm.app"
+)
+
+if command -v dockutil >/dev/null 2>&1; then
+  dockutil --remove all --no-restart >/dev/null 2>&1 || true
+  for app in "${dock_apps[@]}"; do
+    if [[ ! -e "${app}" ]]; then
+      echo "    skipped (not found): ${app}"
+      continue
+    fi
+    # Finder is always pinned first and preserved by `dockutil --remove all`.
+    if [[ "${app}" == "/System/Library/CoreServices/Finder.app" ]]; then
+      continue
+    fi
+    dockutil --add "${app}" --no-restart >/dev/null 2>&1 || true
+    dock_expected=$((dock_expected + 1))
+  done
+else
+  echo "    skipped (dockutil not installed)"
+fi
 
 ###############################################################################
 # Hot corners - bottom-right: Put Display to Sleep
@@ -215,6 +249,8 @@ check "spelling-autocorrect" "0" "$(defaults read NSGlobalDomain NSAutomaticSpel
 check "window-resize-time" "0.001" "$(defaults read NSGlobalDomain NSWindowResizeTime 2>/dev/null || echo missing)"
 check "dock.orientation" "bottom" "$(defaults read com.apple.dock orientation 2>/dev/null || echo missing)"
 check "dock.autohide" "1" "$(defaults read com.apple.dock autohide 2>/dev/null || echo missing)"
+check "dock.items" "${dock_expected}" "$(defaults read com.apple.dock persistent-apps 2>/dev/null | grep -c 'file-label' || true)"
+check "dock.others" "0" "$(defaults read com.apple.dock persistent-others 2>/dev/null | grep -c 'file-label' || true)"
 check "hotcorner.br" "10" "$(defaults read com.apple.dock wvous-br-corner 2>/dev/null || echo missing)"
 check "finder.search-scope" "SCcf" "$(defaults read com.apple.finder FXDefaultSearchScope 2>/dev/null || echo missing)"
 check "finder.folders-first" "1" "$(defaults read com.apple.finder _FXSortFoldersFirst 2>/dev/null || echo missing)"

@@ -26,6 +26,7 @@ brew "mpv"
 brew "opencc"
 brew "p7zip"
 brew "gnupg"
+brew "dockutil"
 
 # Shared GUI packages (macOS only; brew bundle no-ops elsewhere)
 cask "alfred"
