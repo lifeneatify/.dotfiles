@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Format staged files, then re-stage them. Missing tools are skipped.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "${root}"
+
+staged="$(git diff --cached --name-only --diff-filter=ACM)"
+[ -n "${staged}" ] || exit 0
+
+format_with() {
+  tool="$1"
+  shift
+  if ! command -v "${tool}" >/dev/null 2>&1; then
+    printf 'pre-commit: %s not installed, skipping\n' "${tool}" >&2
+    return 0
+  fi
+  "$@"
+}
+
+sh_files=""
+lua_files=""
+prettier_files=""
+
+while IFS= read -r file; do
+  [ -f "${file}" ] || continue
+  case "${file}" in
+    *.sh | *.bash | *.zsh) sh_files="${sh_files}${file}"$'\n' ;;
+    *.lua) lua_files="${lua_files}${file}"$'\n' ;;
+    *.js | *.jsx | *.ts | *.tsx | *.json | *.css | *.scss | *.md | *.yml | *.yaml)
+      prettier_files="${prettier_files}${file}"$'\n'
+      ;;
+  esac
+done <<EOF
+${staged}
+EOF
+
+changed=""
+
+# Indent from EditorConfig (dot_editorconfig → checkout .editorconfig symlink).
+if [ -f "${root}/dot_editorconfig" ]; then
+  ln -sfn dot_editorconfig "${root}/.editorconfig"
+fi
+if [ -n "${sh_files}" ] && command -v shfmt >/dev/null 2>&1; then
+  printf '%s' "${sh_files}" | while IFS= read -r file; do
+    [ -n "${file}" ] && shfmt -w "${file}"
+  done
+  changed="${changed}${sh_files}"
+elif [ -n "${sh_files}" ]; then
+  printf 'pre-commit: shfmt not installed, skipping\n' >&2
+fi
+
+if [ -n "${lua_files}" ] && command -v stylua >/dev/null 2>&1; then
+  printf '%s' "${lua_files}" | while IFS= read -r file; do
+    [ -n "${file}" ] && stylua "${file}"
+  done
+  changed="${changed}${lua_files}"
+elif [ -n "${lua_files}" ]; then
+  printf 'pre-commit: stylua not installed, skipping\n' >&2
+fi
+
+if [ -n "${prettier_files}" ] && command -v prettier >/dev/null 2>&1; then
+  printf '%s' "${prettier_files}" | while IFS= read -r file; do
+    [ -n "${file}" ] && prettier --write "${file}"
+  done
+  changed="${changed}${prettier_files}"
+elif [ -n "${prettier_files}" ]; then
+  printf 'pre-commit: prettier not installed, skipping\n' >&2
+fi
+
+if [ -n "${changed}" ]; then
+  printf '%s' "${changed}" | while IFS= read -r file; do
+    [ -n "${file}" ] && git add -- "${file}"
+  done
+fi

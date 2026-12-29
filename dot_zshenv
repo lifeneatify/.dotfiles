@@ -1,0 +1,9 @@
+# Sourced for every zsh invocation. Keep this file fast and side-effect free.
+
+# Package updates are explicit (admin account on multi-account home Macs).
+export HOMEBREW_NO_AUTO_UPDATE=1
+
+if [[ -f "${HOME}/.cargo/env" ]]; then
+  # shellcheck disable=SC1091
+  source "${HOME}/.cargo/env"
+fi

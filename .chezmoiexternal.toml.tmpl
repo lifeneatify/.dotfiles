@@ -1,0 +1,10 @@
+{{- /* Rime lives in its own repo; chezmoi only clones into the Squirrel path.
+       Auto-refresh is disabled (default zero refresh period) so an apply does not
+       follow upstream HEAD. Pass -R/--refresh-externals to pull manually. */ -}}
+{{- if eq .chezmoi.os "darwin" }}
+["Library/Rime"]
+    type = "git-repo"
+    url = "https://github.com/lifeneatify/Rime.git"
+    ["Library/Rime".pull]
+        args = ["--ff-only"]
+{{- end }}

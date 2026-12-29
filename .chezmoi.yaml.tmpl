@@ -1,0 +1,21 @@
+{{- $profileFile := joinPath .chezmoi.homeDir ".config" "dotfiles" "profile" -}}
+{{- $profile := env "DOTFILES_PROFILE" | trim -}}
+{{- if and (eq $profile "") (stat $profileFile) -}}
+{{- $profile = output "cat" $profileFile | trim -}}
+{{- end -}}
+{{- if eq $profile "" -}}
+{{- if eq .chezmoi.os "darwin" -}}
+{{- $profile = "home" -}}
+{{- else -}}
+{{- $profile = "linux" -}}
+{{- end -}}
+{{- end -}}
+{{- $common := fromYaml (include ".chezmoidata/common.yaml") -}}
+{{- $profileData := fromYaml (include (printf ".chezmoidata/profiles/%s.yaml" $profile)) -}}
+{{- /* Profile keys win. merge gives precedence to the destination map. */ -}}
+{{- $data := merge $profileData $common -}}
+{{- $data = setValueAtPath "profile" $profile $data -}}
+{{- $data = setValueAtPath "gui" (eq .chezmoi.os "darwin") $data -}}
+sourceDir: {{ .chezmoi.sourceDir }}
+data:
+{{ $data | toYaml | nindent 2 }}

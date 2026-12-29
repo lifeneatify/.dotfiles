@@ -1,0 +1,32 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# chezmoi-brewfile-sha256: {{ include "Brewfile" | sha256sum }}
+{{- if eq .profile "home" }}
+# chezmoi-brewfile-profile-sha256: {{ include "Brewfile.home" | sha256sum }}
+{{- else if eq .profile "office" }}
+# chezmoi-brewfile-profile-sha256: {{ include "Brewfile.office" | sha256sum }}
+{{- else if eq .profile "tmp" }}
+# chezmoi-brewfile-profile-sha256: {{ include "Brewfile.tmp" | sha256sum }}
+{{- end }}
+set -euo pipefail
+export HOMEBREW_NO_AUTO_UPDATE=1
+SRC="{{ .chezmoi.sourceDir }}"
+
+if ! command -v brew >/dev/null 2>&1; then
+  echo "Homebrew is not installed; skipping package install (install it from the admin account)" >&2
+  exit 0
+fi
+
+BREW_PREFIX="$(brew --prefix 2>/dev/null || true)"
+if [[ -z "${BREW_PREFIX}" || ! -d "${BREW_PREFIX}" || ! -w "${BREW_PREFIX}" ]]; then
+  echo "Homebrew prefix ${BREW_PREFIX:-<unknown>} is not writable; skipping package install (managed by admin account)" >&2
+  exit 0
+fi
+
+bundle() { brew bundle --no-upgrade --file="$1" || echo "WARN: brew bundle failed for $1 (fail-soft)" >&2; }
+bundle "$SRC/Brewfile"
+EXTRA="$SRC/Brewfile.{{ .profile }}"
+if [[ -f "$EXTRA" ]]; then
+  bundle "$EXTRA"
+fi
+{{- end -}}

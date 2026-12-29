@@ -1,0 +1,31 @@
+{{- $gui := eq .chezmoi.os "darwin" -}}
+{{- if hasKey . "gui" -}}
+{{- $gui = .gui -}}
+{{- end -}}
+{{- if not $gui }}
+.config/ghostty/**
+.config/karabiner/**
+.config/iterm2/**
+.config/mpv/**
+.config/rex/**
+.hammerspoon/**
+"Library/Application Support/iTerm2/**"
+"Library/Application Support/lazygit/**"
+surfingkeys.js
+{{- end }}
+
+# never install repo tooling into $HOME
+scripts/
+examples/
+packages/
+tests/
+docs/
+.github/
+.githooks/
+Brewfile
+Brewfile.*
+LICENSE
+README.md
+AGENTS.md
+.gitignore
+.superpowers/

@@ -1,0 +1,59 @@
+name: ci
+
+on:
+    push:
+        branches: [develop, master]
+    pull_request:
+
+jobs:
+    lint:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Install chezmoi
+              run: |
+                  bash scripts/install-chezmoi.sh "$HOME/.local/bin"
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Install shellcheck
+              run: |
+                  if [ "$RUNNER_OS" = "macOS" ]; then
+                    brew install shellcheck
+                  else
+                    sudo apt-get update
+                    sudo apt-get install -y shellcheck
+                  fi
+
+            - name: Render chezmoi config (profile + sourceDir)
+              run: chezmoi init --source "$PWD"
+
+            - name: shellcheck
+              run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh dot_local/bin/executable_secret-run
+
+            - name: bash syntax
+              run: for f in scripts/*.sh scripts/lib/*.sh tests/*.sh; do bash -n "$f"; done
+
+            - name: tests
+              run: |
+                  for t in tests/*.sh; do
+                    echo "==> $t"
+                    bash "$t"
+                  done
+
+            - name: render zshrc
+              run: |
+                  chezmoi execute-template < dot_zshrc.tmpl > /tmp/zshrc.rendered
+                  zsh -n /tmp/zshrc.rendered
+
+            - name: dry-run apply
+              run: |
+                  mkdir -p /tmp/dest
+                  chezmoi apply --dry-run --exclude=scripts,externals --destination /tmp/dest
+
+            - name: no repo tooling in $HOME
+              run: bash tests/no_repo_leak_test.sh

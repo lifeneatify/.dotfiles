@@ -1,0 +1,6 @@
+zsh
+git
+tmux
+curl
+build-essential
+ca-certificates
