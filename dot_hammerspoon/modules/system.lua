@@ -47,6 +47,86 @@ local function paste_front_browser_link()
   end
 end
 
+local ITERM_BUNDLE = "com.googlecode.iterm2"
+
+local CLEAR_NOTIFICATIONS_SCRIPT = [[
+tell application "System Events"
+  tell process "NotificationCenter"
+    try
+      if not (exists window "Notification Center") then
+        click menu bar item 1 of menu bar 1
+        delay 0.3
+      end if
+    end try
+    try
+      repeat 30 times
+        set clearButtons to {}
+        try
+          set clearButtons to buttons of UI element 1 of scroll area 1 of group 1 of window 1 whose name is "Clear" or name is "Clear All" or name is "清除" or name is "全部清除"
+        end try
+        if (count of clearButtons) is 0 then exit repeat
+        click item 1 of clearButtons
+        delay 0.05
+      end repeat
+    end try
+    try
+      key code 53
+    end try
+  end tell
+end tell
+]]
+
+local function finder_folder()
+  local script = [[
+    tell application "Finder"
+      if (count of Finder windows) is 0 then
+        return POSIX path of (path to home folder)
+      end if
+      return POSIX path of (target of front Finder window as alias)
+    end tell
+  ]]
+  local ok, path = hs.osascript.applescript(script)
+  if ok and type(path) == "string" and path ~= "" then
+    return path
+  end
+  return os.getenv("HOME") or ""
+end
+
+local function open_finder_in_iterm()
+  local path = finder_folder()
+  if path == "" or not hs.application.pathForBundleID(ITERM_BUNDLE) then
+    hs.notify
+      .new({
+        title = "iTerm2",
+        informativeText = "iTerm2 is not installed",
+      })
+      :send()
+    return
+  end
+  local escaped = path:gsub("\\", "\\\\"):gsub('"', '\\"')
+  hs.osascript.applescript(string.format(
+    [[
+tell application "iTerm"
+  if it is running and (count of windows) > 0 then
+    tell current window
+      create tab with default profile
+    end tell
+  else
+    create window with default profile
+  end if
+  tell current session of current window
+    write text "cd " & quoted form of "%s"
+  end tell
+end tell
+]],
+    escaped
+  ))
+end
+
+local function clear_notifications()
+  hs.osascript.applescript(CLEAR_NOTIFICATIONS_SCRIPT)
+end
+
 local function bind_supervisor(keys, label, fn)
   if keys and keys[2] and #keys[2] > 0 then
     spoon.ModalMgr.supervisor:bind(keys[1], keys[2], label, fn)
@@ -75,6 +155,9 @@ function M.init(config)
   bind_supervisor(keys.console, "打开 Hammerspoon 控制台", function()
     hs.toggleConsole()
   end)
+
+  bind_supervisor(keys.finder_terminal, "在 iTerm2 打开 Finder 目录", open_finder_in_iterm)
+  bind_supervisor(keys.clear_notifications, "清除通知", clear_notifications)
 end
 
 return M
