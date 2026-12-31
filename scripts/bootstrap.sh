@@ -88,7 +88,7 @@ ensure_chezmoi() {
 # directory (during the legacy-symlink phase it is not, otherwise init would
 # write into the archived repo).
 ensure_source_dir() {
-  local actual
+  local actual initialized=0 alternate_source=0
 
   KEPT_ALTERNATE_SOURCE=0
 
@@ -106,10 +106,22 @@ ensure_source_dir() {
     return 0
   fi
 
+  # `chezmoi source-path` reports the default source directory even before
+  # chezmoi is initialized. Only treat a different path as an alternate source
+  # when a config exists or the directory already contains a checkout.
+  if chezmoi cat-config >/dev/null 2>&1; then
+    initialized=1
+  fi
+  if [[ -n "${actual}" && "${actual}" != "${REPO_DIR}" ]]; then
+    if ((initialized)) || [[ -d "${actual}" && -n "$(ls -A "${actual}" 2>/dev/null)" ]]; then
+      alternate_source=1
+    fi
+  fi
+
   # Overlay bootstraps manage their own sourceDir and config template. Keep
   # their config intact while this script still applies the public source via
   # `chezmoi --source "${REPO_DIR}"`.
-  if [[ "${DOTFILES_ALLOW_ALTERNATE_SOURCE:-0}" == "1" && -n "${actual}" ]]; then
+  if [[ "${DOTFILES_ALLOW_ALTERNATE_SOURCE:-0}" == "1" && "${alternate_source}" == "1" ]]; then
     log "Keeping existing chezmoi sourceDir ${actual} (alternate source allowed)"
     KEPT_ALTERNATE_SOURCE=1
     return 0
@@ -117,7 +129,7 @@ ensure_source_dir() {
 
   # Do not silently replace an existing alternate sourceDir (for example an
   # overlay checkout). Re-initialization must be explicit.
-  if [[ -n "${actual}" && "${actual}" != "${REPO_DIR}" && "${DOTFILES_ALLOW_SOURCE_OVERRIDE:-0}" != "1" ]]; then
+  if [[ "${alternate_source}" == "1" && "${DOTFILES_ALLOW_SOURCE_OVERRIDE:-0}" != "1" ]]; then
     warn "chezmoi sourceDir is ${actual}, not ${REPO_DIR}; refusing to overwrite it (set DOTFILES_ALLOW_SOURCE_OVERRIDE=1 to re-initialize)"
     return 1
   fi

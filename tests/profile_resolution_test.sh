@@ -65,6 +65,21 @@ mkdir -p "${tmp}/fresh"
 # shellcheck disable=SC1091
 source "${REPO}/scripts/bootstrap.sh"
 
+# Fresh machine: no chezmoi config yet, but `chezmoi source-path` still reports
+# the default directory. Bootstrap must initialize instead of refusing it.
+fresh_home="${tmp}/fresh-home"
+mkdir -p "${fresh_home}"
+unset DOTFILES_PROFILE
+HOME="${fresh_home}" XDG_CONFIG_HOME="${fresh_home}/.config" \
+  ensure_source_dir >/dev/null ||
+  fail "bootstrap should initialize chezmoi without an existing config"
+fresh_source="$(
+  env -u DOTFILES_PROFILE HOME="${fresh_home}" XDG_CONFIG_HOME="${fresh_home}/.config" \
+    chezmoi source-path
+)"
+[[ "${fresh_source}" == "${REPO}" ]] ||
+  fail "fresh bootstrap should set sourceDir to ${REPO}, got ${fresh_source}"
+
 export HOME="${tmp}/bootstrap-home"
 unset DOTFILES_PROFILE XDG_CONFIG_HOME
 mkdir -p "${HOME}"
