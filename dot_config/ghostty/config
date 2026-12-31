@@ -3,11 +3,18 @@
 # Font: brew cask font-hack-nerd-font (HackNFM / Hack Nerd Font Mono)
 
 # --- Appearance ---
-# Follow macOS light/dark appearance (Ghostty themes; not locked to iTerm palette).
-theme = light:Tango Light,dark:Tango Dark
+# Default theme (not locked to iTerm palette).
+theme = Builtin Tango Dark
+window-theme = dark
+
+# Disable Ghostty auto-updates (managed by Homebrew).
+auto-update = off
+
+# Use Display P3 wide-gamut colors on macOS.
+window-colorspace = display-p3
 
 # Slight glass; iTerm Default uses fully opaque — keep a light translucency here.
-background-opacity = 0.95
+background-opacity = 0.90
 background-blur = 20
 
 # Optional wallpaper:
@@ -41,6 +48,7 @@ window-height = 25
 window-padding-x = 4
 window-padding-y = 4
 window-padding-balance = true
+window-padding-color = extend
 
 # --- Quick Terminal (Ghostty-only) ---
 keybind = global:ctrl+grave_accent=toggle_quick_terminal
@@ -52,6 +60,10 @@ quick-terminal-animation-duration = 0.15
 
 # --- Shell integration ---
 shell-integration-features = cursor,sudo,title,ssh-terminfo,ssh-env
+
+# Notify when a long-running command finishes while Ghostty is unfocused.
+notify-on-command-finish = unfocused
+notify-on-command-finish-after = 10s
 
 # --- Scrollback ---
 # Keep a large buffer (Ghostty strength). iTerm Default only keeps ~1000 lines.
@@ -71,3 +83,7 @@ copy-on-select = clipboard
 clipboard-trim-trailing-spaces = true
 confirm-close-surface = true
 macos-option-as-alt = true
+cursor-click-to-move = true
+link-previews = osc8
+macos-auto-secure-input = true
+macos-secure-input-indication = true
