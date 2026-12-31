@@ -6,6 +6,7 @@ local default_apps = {
   { key = "t", name = "Terminal" },
   { key = "v", id = "com.apple.ActivityMonitor" },
   { key = "y", id = "com.apple.systempreferences" },
+  { key = "g", name = "Ghostty", id = "com.mitchellh.ghostty" },
 }
 
 function M.init(config)

@@ -1,5 +1,9 @@
 local M = {}
 
+local shared_apps = {
+  { key = "g", name = "Ghostty", id = "com.mitchellh.ghostty" },
+}
+
 local function load_private_apps(profile)
   local path = hs.configdir .. "/private/apps." .. profile .. ".private.lua"
   local ok, private_apps = pcall(dofile, path)
@@ -70,7 +74,7 @@ function M.build_config(profile, apps)
       "system",
       "extras",
     },
-    apps = merge_apps(apps, load_private_apps(profile)),
+    apps = merge_apps(merge_apps(shared_apps, apps), load_private_apps(profile)),
     keys = {
       supervisor = { { "cmd", "shift", "ctrl" }, "Q" },
       help = { { "alt", "shift" }, "/" },

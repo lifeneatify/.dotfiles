@@ -1,7 +1,7 @@
 # Shared CLI packages
 brew "chezmoi"
 brew "git"
-brew "git-flow"
+brew "git-flow-next"
 brew "shfmt"
 brew "stylua"
 brew "prettier"
@@ -34,12 +34,13 @@ cask "font-hack-nerd-font"
 cask "appcleaner"
 cask "brave-browser"
 #cask "chrome-browser"
-# cask "ghostty"  # v2.1+: install after the iTerm2 -> Ghostty migration
+cask "ghostty"
 cask "hammerspoon"
 cask "iterm2"
 cask "itsycal"
 cask "karabiner-elements"
 cask "markviewer"
+cask "obsidian"
 cask "squirrel-app"
 cask "ticktick"
 

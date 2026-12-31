@@ -19,38 +19,64 @@ run_sudo() {
   return 1
 }
 
+# Desktop Macs have no built-in trackpad. Avoid naming specific models.
+HW_MODEL="$(sysctl -n hw.model 2>/dev/null || true)"
+IS_DESKTOP_MAC=0
+if [[ -n "${HW_MODEL}" && "${HW_MODEL}" != MacBook* ]]; then
+  IS_DESKTOP_MAC=1
+fi
+
 ###############################################################################
-# Trackpad
+# Trackpad (built-in trackpad Macs only)
 ###############################################################################
 echo "--> Trackpad"
 
-# Tap to click
-defaults write com.apple.AppleMultitouchTrackpad Clicking -bool true
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool true
-defaults -currentHost write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
-defaults write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
+if ((IS_DESKTOP_MAC)); then
+  echo "    skipped (desktop Mac)"
+else
+  # Tap to click
+  defaults write com.apple.AppleMultitouchTrackpad Clicking -bool true
+  defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool true
+  defaults -currentHost write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
+  defaults write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
 
-# Secondary click = click in the bottom-right corner (not two-finger).
-# TrackpadCornerSecondaryClick: 1 = bottom-left, 2 = bottom-right.
-# On macOS 26+/27 the host-domain values below are what System Settings
-# persists for corner mode; they must match or System Settings flips the
-# selection back when it is opened.
-defaults write com.apple.AppleMultitouchTrackpad TrackpadRightClick -bool false
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadRightClick -bool false
-defaults write com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick -int 2
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadCornerSecondaryClick -int 2
-defaults -currentHost write NSGlobalDomain com.apple.trackpad.enableSecondaryClick -bool false
-defaults -currentHost write NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior -int 1
+  # Secondary click = click in the bottom-right corner (not two-finger).
+  # TrackpadCornerSecondaryClick: 1 = bottom-left, 2 = bottom-right.
+  # On macOS 26+/27 the host-domain values below are what System Settings
+  # persists for corner mode; they must match or System Settings flips the
+  # selection back when it is opened.
+  defaults write com.apple.AppleMultitouchTrackpad TrackpadRightClick -bool false
+  defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadRightClick -bool false
+  defaults write com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick -int 2
+  defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadCornerSecondaryClick -int 2
+  defaults -currentHost write NSGlobalDomain com.apple.trackpad.enableSecondaryClick -bool false
+  defaults -currentHost write NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior -int 1
 
-# Three-finger tap: Lookup & data detectors
-defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture -int 2
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadThreeFingerTapGesture -int 2
-defaults -currentHost write NSGlobalDomain com.apple.trackpad.threeFingerTapGesture -int 2
+  # Three-finger tap: Lookup & data detectors
+  defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture -int 2
+  defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadThreeFingerTapGesture -int 2
+  defaults -currentHost write NSGlobalDomain com.apple.trackpad.threeFingerTapGesture -int 2
 
-# Three-finger drag (may also need Accessibility permission once in System Settings)
-defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool true
-defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadThreeFingerDrag -bool true
-defaults -currentHost write NSGlobalDomain com.apple.trackpad.threeFingerDragGesture -bool true
+  # Three-finger drag (may also need Accessibility permission once in System Settings)
+  defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool true
+  defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad TrackpadThreeFingerDrag -bool true
+  defaults -currentHost write NSGlobalDomain com.apple.trackpad.threeFingerDragGesture -bool true
+fi
+
+###############################################################################
+# Mouse (desktop Macs)
+###############################################################################
+echo "--> Mouse"
+
+if ((IS_DESKTOP_MAC)); then
+  # Disable natural scrolling on desktop Macs (no built-in trackpad)
+  defaults write NSGlobalDomain com.apple.swipescrolldirection -bool false
+  # Faster pointer tracking with linear (non-accelerated) movement
+  defaults write NSGlobalDomain com.apple.mouse.scaling -float 3.0
+  defaults write NSGlobalDomain com.apple.mouse.linear -bool true
+else
+  echo "    skipped (desktop Mac)"
+fi
 
 ###############################################################################
 # Keyboard
@@ -83,6 +109,23 @@ if [[ -f "${LAUNCH_AGENT_PLIST}" ]]; then
 fi
 hidutil property --set '{"UserKeyMapping":[]}' >/dev/null 2>&1 || true
 defaults -currentHost delete -g "com.apple.keyboard.modifiermapping.0-0-0" 2>/dev/null || true
+
+###############################################################################
+# Power management (desktop Macs)
+###############################################################################
+echo "--> Power"
+
+if ((IS_DESKTOP_MAC)); then
+  # Stay awake, keep disks/display on a 10-minute idle timer, restart after
+  # power loss, allow Wake on LAN, and disable Power Nap.
+  if run_sudo pmset -a sleep 0 displaysleep 10 disksleep 10 autorestart 1 womp 1 powernap 0; then
+    echo "    applied"
+  else
+    echo "    skipped or failed"
+  fi
+else
+  echo "    skipped (desktop Mac)"
+fi
 
 ###############################################################################
 # Dock (behavior)
@@ -156,6 +199,13 @@ defaults write com.apple.finder _FXSortFoldersFirst -bool true
 defaults write com.apple.finder _FXSortFoldersFirstOnDesktop -bool true
 defaults write NSGlobalDomain AppleShowAllExtensions -bool true
 defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
+
+if ((IS_DESKTOP_MAC)); then
+  # Show disks and mounted servers on the desktop
+  defaults write com.apple.finder ShowHardDrivesOnDesktop -bool true
+  defaults write com.apple.finder ShowExternalHardDrivesOnDesktop -bool true
+  defaults write com.apple.finder ShowMountedServersOnDesktop -bool true
+fi
 
 ###############################################################################
 # Firewall
@@ -237,13 +287,29 @@ check() {
   fi
 }
 
-check "tap-to-click" "1" "$(defaults read com.apple.AppleMultitouchTrackpad Clicking 2>/dev/null || echo missing)"
-check "secondary-click-corner" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick 2>/dev/null || echo missing)"
-check "secondary-click-twofinger" "0" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadRightClick 2>/dev/null || echo missing)"
-check "host.cornerClickBehavior" "1" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior 2>/dev/null || echo missing)"
-check "host.enableSecondaryClick" "0" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.enableSecondaryClick 2>/dev/null || echo missing)"
-check "three-finger-tap" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture 2>/dev/null || echo missing)"
-check "three-finger-drag" "1" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag 2>/dev/null || echo missing)"
+if ((IS_DESKTOP_MAC)); then
+  pm_value() {
+    awk -v key="$1" '$1 == key { print $2; exit }' <<<"$(pmset -g 2>/dev/null || true)"
+  }
+  check "natural-scrolling" "0" "$(defaults read NSGlobalDomain com.apple.swipescrolldirection 2>/dev/null || echo missing)"
+  check "mouse.scaling" "3" "$(defaults read NSGlobalDomain com.apple.mouse.scaling 2>/dev/null || echo missing)"
+  check "mouse.linear" "1" "$(defaults read NSGlobalDomain com.apple.mouse.linear 2>/dev/null || echo missing)"
+  check "power.sleep" "0" "$(pm_value sleep)"
+  check "power.displaysleep" "10" "$(pm_value displaysleep)"
+  check "power.womp" "1" "$(pm_value womp)"
+  check "power.powernap" "0" "$(pm_value powernap)"
+  check "finder.desktop-harddrives" "1" "$(defaults read com.apple.finder ShowHardDrivesOnDesktop 2>/dev/null || echo missing)"
+  check "finder.desktop-external" "1" "$(defaults read com.apple.finder ShowExternalHardDrivesOnDesktop 2>/dev/null || echo missing)"
+  check "finder.desktop-servers" "1" "$(defaults read com.apple.finder ShowMountedServersOnDesktop 2>/dev/null || echo missing)"
+else
+  check "tap-to-click" "1" "$(defaults read com.apple.AppleMultitouchTrackpad Clicking 2>/dev/null || echo missing)"
+  check "secondary-click-corner" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadCornerSecondaryClick 2>/dev/null || echo missing)"
+  check "secondary-click-twofinger" "0" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadRightClick 2>/dev/null || echo missing)"
+  check "host.cornerClickBehavior" "1" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.trackpadCornerClickBehavior 2>/dev/null || echo missing)"
+  check "host.enableSecondaryClick" "0" "$(defaults -currentHost read NSGlobalDomain com.apple.trackpad.enableSecondaryClick 2>/dev/null || echo missing)"
+  check "three-finger-tap" "2" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerTapGesture 2>/dev/null || echo missing)"
+  check "three-finger-drag" "1" "$(defaults read com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag 2>/dev/null || echo missing)"
+fi
 check "fn-as-standard" "0" "$(defaults read NSGlobalDomain com.apple.keyboard.fnState 2>/dev/null || echo missing)"
 check "full-keyboard-access" "3" "$(defaults read NSGlobalDomain AppleKeyboardUIMode 2>/dev/null || echo missing)"
 check "input-menu-visible" "1" "$(defaults read com.apple.TextInputMenu visible 2>/dev/null || echo missing)"

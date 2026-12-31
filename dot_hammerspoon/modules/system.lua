@@ -48,6 +48,7 @@ local function paste_front_browser_link()
 end
 
 local ITERM_BUNDLE = "com.googlecode.iterm2"
+local GHOSTTY_BUNDLE = "com.mitchellh.ghostty"
 
 local CLEAR_NOTIFICATIONS_SCRIPT = [[
 tell application "System Events"
@@ -92,17 +93,26 @@ local function finder_folder()
   return os.getenv("HOME") or ""
 end
 
-local function open_finder_in_iterm()
-  local path = finder_folder()
-  if path == "" or not hs.application.pathForBundleID(ITERM_BUNDLE) then
-    hs.notify
-      .new({
-        title = "iTerm2",
-        informativeText = "iTerm2 is not installed",
-      })
-      :send()
-    return
-  end
+local function open_finder_in_ghostty(path)
+  local escaped = path:gsub("\\", "\\\\"):gsub('"', '\\"')
+  local ok = hs.osascript.applescript(string.format(
+    [[
+tell application "Ghostty"
+  set cfg to new surface configuration
+  set initial working directory of cfg to "%s"
+  if (count of windows) > 0 then
+    new tab in front window with configuration cfg
+  else
+    new window with configuration cfg
+  end if
+end tell
+]],
+    escaped
+  ))
+  return ok
+end
+
+local function open_finder_in_iterm(path)
   local escaped = path:gsub("\\", "\\\\"):gsub('"', '\\"')
   hs.osascript.applescript(string.format(
     [[
@@ -121,6 +131,38 @@ end tell
 ]],
     escaped
   ))
+end
+
+local function open_finder_in_terminal()
+  local path = finder_folder()
+  if path == "" then
+    return
+  end
+
+  local ghostty_running = hs.application.get(GHOSTTY_BUNDLE) ~= nil
+  local ghostty_installed = hs.application.pathForBundleID(GHOSTTY_BUNDLE) ~= nil
+  local iterm_installed = hs.application.pathForBundleID(ITERM_BUNDLE) ~= nil
+
+  -- Prefer Ghostty when it is already running; fall back to iTerm otherwise.
+  if ghostty_running and open_finder_in_ghostty(path) then
+    return
+  end
+
+  if iterm_installed then
+    open_finder_in_iterm(path)
+    return
+  end
+
+  if ghostty_installed and open_finder_in_ghostty(path) then
+    return
+  end
+
+  hs.notify
+    .new({
+      title = "Terminal",
+      informativeText = "Neither Ghostty nor iTerm2 is installed",
+    })
+    :send()
 end
 
 local function clear_notifications()
@@ -156,7 +198,7 @@ function M.init(config)
     hs.toggleConsole()
   end)
 
-  bind_supervisor(keys.finder_terminal, "在 iTerm2 打开 Finder 目录", open_finder_in_iterm)
+  bind_supervisor(keys.finder_terminal, "在终端打开 Finder 目录", open_finder_in_terminal)
   bind_supervisor(keys.clear_notifications, "清除通知", clear_notifications)
 end
 
