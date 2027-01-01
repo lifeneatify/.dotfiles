@@ -1,3 +1,5 @@
 # Personal-only apps. Keep profile-restricted software out of shared Brewfile.
 
 cask "alfred"
+cask "gridcraft"
+cask "wordcraft"

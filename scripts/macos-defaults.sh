@@ -140,7 +140,7 @@ defaults write com.apple.dock show-recents -bool false
 
 ###############################################################################
 # Dock pinned items - Finder (always first), Apps, Launchpad, App Store,
-# iTerm2. Each item is checked for existence and skipped when absent.
+# Ghostty. Each item is checked for existence and skipped when absent.
 # Requires dockutil; skipped when it is not installed.
 ###############################################################################
 echo "--> Dock items"
@@ -151,7 +151,7 @@ dock_apps=(
   "/System/Applications/Apps.app"
   "/System/Applications/Launchpad.app"
   "/System/Applications/App Store.app"
-  "/Applications/iTerm.app"
+  "/Applications/Ghostty.app"
 )
 
 if command -v dockutil >/dev/null 2>&1; then

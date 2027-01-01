@@ -22,7 +22,8 @@ background-blur = 20
 # background-image-opacity = 0.3
 # background-image-fit = cover
 
-macos-titlebar-style = tabs
+# Use native macOS titlebar/tab bar for clearer tab visibility on dark backgrounds.
+macos-titlebar-style = native
 unfocused-split-opacity = 0.9
 
 # Selection colors from iTerm Default (smoother when switching apps).
@@ -69,9 +70,9 @@ notify-on-command-finish-after = 10s
 # Keep a large buffer (Ghostty strength). iTerm Default only keeps ~1000 lines.
 scrollback-limit = 50000000
 
-# --- Cursor / bell (iTerm: block, no blink, visual attention) ---
+# --- Cursor / bell (block cursor, blinking, visual attention) ---
 cursor-style = block
-cursor-style-blink = false
+cursor-style-blink = true
 bell-features = system,attention,title
 
 # --- Terminal type (iTerm: xterm-256color; better remote/compat than xterm-ghostty) ---
