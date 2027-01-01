@@ -199,6 +199,8 @@ defaults write com.apple.finder _FXSortFoldersFirst -bool true
 defaults write com.apple.finder _FXSortFoldersFirstOnDesktop -bool true
 defaults write NSGlobalDomain AppleShowAllExtensions -bool true
 defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
+defaults write com.apple.finder ShowStatusBar -bool true
+defaults write com.apple.finder ShowPathbar -bool true
 
 if ((IS_DESKTOP_MAC)); then
   # Show disks and mounted servers on the desktop
@@ -206,6 +208,15 @@ if ((IS_DESKTOP_MAC)); then
   defaults write com.apple.finder ShowExternalHardDrivesOnDesktop -bool true
   defaults write com.apple.finder ShowMountedServersOnDesktop -bool true
 fi
+
+###############################################################################
+# Date & Time
+###############################################################################
+echo "--> Date & Time"
+
+defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
+defaults write NSGlobalDomain AppleICUForce12HourTime -bool false
+defaults write com.apple.menuextra.clock Show24Hour -bool true
 
 ###############################################################################
 # Firewall
@@ -325,6 +336,10 @@ check "hotcorner.br" "10" "$(defaults read com.apple.dock wvous-br-corner 2>/dev
 check "finder.search-scope" "SCcf" "$(defaults read com.apple.finder FXDefaultSearchScope 2>/dev/null || echo missing)"
 check "finder.folders-first" "1" "$(defaults read com.apple.finder _FXSortFoldersFirst 2>/dev/null || echo missing)"
 check "show-extensions" "1" "$(defaults read NSGlobalDomain AppleShowAllExtensions 2>/dev/null || echo missing)"
+check "finder.status-bar" "1" "$(defaults read com.apple.finder ShowStatusBar 2>/dev/null || echo missing)"
+check "finder.path-bar" "1" "$(defaults read com.apple.finder ShowPathbar 2>/dev/null || echo missing)"
+check "24-hour-time" "1" "$(defaults read NSGlobalDomain AppleICUForce24HourTime 2>/dev/null || echo missing)"
+check "clock.show-24-hour" "1" "$(defaults read com.apple.menuextra.clock Show24Hour 2>/dev/null || echo missing)"
 
 echo "==> Done."
 echo "    Note: F-key changes may need logout once."
