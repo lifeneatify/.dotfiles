@@ -1,5 +1,14 @@
 # Personal-only apps. Keep profile-restricted software out of shared Brewfile.
 
 cask "alfred"
+cask "google-gemini"
 cask "gridcraft"
 cask "wordcraft"
+cask "wpsoffice-cn"
+
+# Objective-See (home admin Mac): outbound firewall, persistence, signing, mic/camera
+cask "blockblock"
+cask "knockknock"
+cask "lulu"
+cask "oversight"
+cask "whatsyoursign"
