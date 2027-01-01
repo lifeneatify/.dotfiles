@@ -225,7 +225,6 @@ var hintCss = `div {
     background: #000000;
     color: #ffffff;
     border: 1px solid #000000;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 div.hint-scrollable {
     background: #333333;
@@ -236,7 +235,6 @@ div.hint-scrollable {
         background: #f2f2f2;
         color: #111111;
         border-color: #f2f2f2;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
     div.hint-scrollable {
         background: #d0d0d0;
@@ -338,13 +336,16 @@ if (window === top) {
     });
 
     api.mapkey("yL", "#7Copy all links on page", function () {
-        var links = Array.from(document.querySelectorAll("a[href]"))
-            .map(function (a) {
-                return a.href;
-            })
-            .filter(function (href) {
-                return /^https?:\/\//i.test(href);
-            });
-        api.Clipboard.write(Array.from(new Set(links)).join("\n"));
+        var seen = new Set();
+        var out = [];
+        var nodes = document.querySelectorAll("a[href]");
+        for (var i = 0; i < nodes.length; i++) {
+            var href = nodes[i].href;
+            if (/^https?:\/\//i.test(href) && !seen.has(href)) {
+                seen.add(href);
+                out.push(href);
+            }
+        }
+        api.Clipboard.write(out.join("\n"));
     });
 }
