@@ -8,6 +8,12 @@ export EDITOR="${EDITOR:-nvim}"
 setopt no_nomatch
 # Typing a bare directory path (e.g. ../.dotfiles) changes into it.
 setopt auto_cd
+# `cd -` / `dirs -v` walk directories visited this session.
+setopt autopushd pushd_ignore_dups pushd_silent
+# `ls *(-/)` and `**/*.ts`. The lsd alias below needs the qualifier syntax.
+setopt extended_glob
+# Allow `# comments` on an interactive command line.
+setopt interactive_comments
 
 if [[ -x /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -52,13 +58,32 @@ SAVEHIST=50000
 setopt append_history share_history
 setopt hist_ignore_dups hist_ignore_space hist_verify
 setopt extended_history hist_reduce_blanks inc_append_history
+# Drop older copies when the file is full, and skip duplicates when searching or saving.
+setopt hist_expire_dups_first hist_find_no_dups hist_save_no_dups
 
-# ---- completion (must run before antidote / syntax-highlighting) ----
+# ---- completion (must run before syntax-highlighting) ----
 # oh-my-zsh left CASE_SENSITIVE unset, so `vim br` matched Brewfile*.
 zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+# Tab lists matches and arrow keys move through them. Complete with the cursor mid-word.
+zstyle ':completion:*' menu select
+setopt complete_in_word
 # oh-my-zsh lib/completion.zsh sets this empty. Default WORDCHARS includes
 # / . _ ~, so Ctrl+W treats ~/.ssh/known_hosts as a single word.
 WORDCHARS=''
+
+# zsh-completions must be on fpath before compinit. Do not run
+# `antidote bundle` here: an interactive shell stops that pipeline on
+# SIGTTOU and the new tab never finishes starting. The plugins file still
+# lists the repo so `antidote update` refreshes the clone.
+if [[ -f "${HOME}/.local/share/antidote/antidote.zsh" ]]; then
+  source "${HOME}/.local/share/antidote/antidote.zsh"
+  antidote-home >/dev/null
+  if [[ -d "${REPLY}/github.com/zsh-users/zsh-completions/src" ]]; then
+    fpath=("${REPLY}/github.com/zsh-users/zsh-completions/src" $fpath)
+  fi
+  unset REPLY
+fi
+
 mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 autoload -Uz compinit
 compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
@@ -72,11 +97,8 @@ zle -N backward-delete-to-slash
 # Must be set before zsh-autosuggestions loads so its widget list includes it.
 ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(dotfiles-accept-or-eol)
 
-if [[ -f "${HOME}/.local/share/antidote/antidote.zsh" ]]; then
-  source "${HOME}/.local/share/antidote/antidote.zsh"
-  if [[ -f "${HOME}/.zsh_plugins.txt" ]]; then
-    antidote load < "${HOME}/.zsh_plugins.txt"
-  fi
+if (( $+functions[antidote] )) && [[ -f "${HOME}/.zsh_plugins.txt" ]]; then
+  antidote load < "${HOME}/.zsh_plugins.txt"
 fi
 
 # Vi line editing, matching the old oh-my-zsh vi-mode plugin.
@@ -116,6 +138,15 @@ bindkey -M viins '^K' kill-line
 bindkey -M viins '^R' history-incremental-search-backward
 bindkey -M viins '^P' up-line-or-history
 bindkey -M viins '^N' down-line-or-history
+# Up/Down stay on commands that share the typed prefix. ^R (fzf) still searches the full line.
+bindkey -M viins '^[[A' history-beginning-search-backward
+bindkey -M viins '^[[B' history-beginning-search-forward
+bindkey -M viins '^[OA' history-beginning-search-backward
+bindkey -M viins '^[OB' history-beginning-search-forward
+bindkey -M vicmd '^[[A' history-beginning-search-backward
+bindkey -M vicmd '^[[B' history-beginning-search-forward
+bindkey -M vicmd '^[OA' history-beginning-search-backward
+bindkey -M vicmd '^[OB' history-beginning-search-forward
 bindkey -M viins '^W' backward-kill-word
 bindkey -M viins '^U' backward-kill-line
 # viins binds ^Y and ^_ to self-insert; restore Emacs kill-ring yank and undo.

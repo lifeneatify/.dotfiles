@@ -168,7 +168,7 @@ Not run on every `chezmoi apply` — run when you want a reset of trackpad/Dock/
 
 ### Cross-platform
 
-- **zsh** with antidote plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`)
+- **zsh** with antidote plugins (`zsh-completions`, `zsh-autosuggestions`, `zsh-syntax-highlighting`)
 - **starship** prompt, **zoxide**, **fzf**
 - **mise** tool versions (`node` 26, `python` 3.12) + **pnpm**-first JS workflow
 - **git** (templated identity), **tmux**, **Neovim** (LazyVim config)

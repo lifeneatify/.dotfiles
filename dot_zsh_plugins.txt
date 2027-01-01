@@ -1,2 +1,5 @@
+# fpath only. zshrc prepends the cloned src directory before compinit.
+# `antidote update` uses this line to refresh the clone.
+zsh-users/zsh-completions path:src kind:fpath fpath-rule:prepend
 zsh-users/zsh-autosuggestions
 zsh-users/zsh-syntax-highlighting
