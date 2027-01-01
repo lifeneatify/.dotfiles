@@ -238,35 +238,52 @@ else
 fi
 
 ###############################################################################
-# Screenshot shortcuts - swap file/clipboard shortcuts:
-#   28 full screen -> file      29 full screen -> clipboard
-#   30 selection   -> file      31 selection   -> clipboard
+# Symbolic hotkeys
 #   parameters: [ascii, keycode, modifier mask]
-#   Cmd+Shift = 1179648, Cmd+Ctrl+Shift = 1441792
+#   Ctrl = 262144, Cmd = 1048576, Cmd+Shift = 1179648, Cmd+Ctrl+Shift = 1441792
+#   Space = ascii 32, keycode 49
+#   28/29 full screen -> file / clipboard
+#   30/31 selection   -> file / clipboard
+#   60    select the previous input source
+#   64    show Spotlight search
 ###############################################################################
-echo "--> Screenshot shortcuts"
+echo "--> Symbolic hotkeys"
 
 SHOT_PLIST="${HOME}/Library/Preferences/com.apple.symbolichotkeys.plist"
 set_hotkey() {
   local id="$1" ascii="$2" keycode="$3" mods="$4"
-  if ! /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:enabled true" "${SHOT_PLIST}" 2>/dev/null; then
-    echo "    warn: hotkey ${id} missing in ${SHOT_PLIST}"
+  local enabled="${5:-true}"
+  local base=":AppleSymbolicHotKeys:${id}"
+  if ! /usr/libexec/PlistBuddy -c "Print ${base}" "${SHOT_PLIST}" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy \
+      -c "Add ${base} dict" \
+      -c "Add ${base}:enabled bool ${enabled}" \
+      -c "Add ${base}:value dict" \
+      -c "Add ${base}:value:type string standard" \
+      -c "Add ${base}:value:parameters array" \
+      -c "Add ${base}:value:parameters:0 integer ${ascii}" \
+      -c "Add ${base}:value:parameters:1 integer ${keycode}" \
+      -c "Add ${base}:value:parameters:2 integer ${mods}" \
+      "${SHOT_PLIST}" || echo "    warn: could not add hotkey ${id}"
     return 0
   fi
-  /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:value:parameters:0 ${ascii}" "${SHOT_PLIST}"
-  /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:value:parameters:1 ${keycode}" "${SHOT_PLIST}"
-  /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:${id}:value:parameters:2 ${mods}" "${SHOT_PLIST}"
+  /usr/libexec/PlistBuddy -c "Set ${base}:enabled ${enabled}" "${SHOT_PLIST}"
+  /usr/libexec/PlistBuddy -c "Set ${base}:value:parameters:0 ${ascii}" "${SHOT_PLIST}"
+  /usr/libexec/PlistBuddy -c "Set ${base}:value:parameters:1 ${keycode}" "${SHOT_PLIST}"
+  /usr/libexec/PlistBuddy -c "Set ${base}:value:parameters:2 ${mods}" "${SHOT_PLIST}"
 }
 
-if [[ -f "${SHOT_PLIST}" ]]; then
-  set_hotkey 28 51 20 1441792 # full screen -> file:      Cmd+Ctrl+Shift+3
-  set_hotkey 29 51 20 1179648 # full screen -> clipboard: Cmd+Shift+3
-  set_hotkey 30 52 21 1441792 # selection   -> file:      Cmd+Ctrl+Shift+4
-  set_hotkey 31 52 21 1179648 # selection   -> clipboard: Cmd+Shift+4
-  killall cfprefsd 2>/dev/null || true
-else
-  echo "    skipped (no ${SHOT_PLIST})"
+if [[ ! -f "${SHOT_PLIST}" ]]; then
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys dict" "${SHOT_PLIST}" >/dev/null
 fi
+
+set_hotkey 28 51 20 1441792 # full screen -> file:      Cmd+Ctrl+Shift+3
+set_hotkey 29 51 20 1179648 # full screen -> clipboard: Cmd+Shift+3
+set_hotkey 30 52 21 1441792 # selection   -> file:      Cmd+Ctrl+Shift+4
+set_hotkey 31 52 21 1179648 # selection   -> clipboard: Cmd+Shift+4
+set_hotkey 64 32 49 262144 true  # Spotlight search: Ctrl+Space
+set_hotkey 60 32 49 1048576 true # previous input source: Cmd+Space
+killall cfprefsd 2>/dev/null || true
 
 ###############################################################################
 # Apply
@@ -340,6 +357,14 @@ check "finder.status-bar" "1" "$(defaults read com.apple.finder ShowStatusBar 2>
 check "finder.path-bar" "1" "$(defaults read com.apple.finder ShowPathbar 2>/dev/null || echo missing)"
 check "24-hour-time" "1" "$(defaults read NSGlobalDomain AppleICUForce24HourTime 2>/dev/null || echo missing)"
 check "clock.show-24-hour" "1" "$(defaults read com.apple.menuextra.clock Show24Hour 2>/dev/null || echo missing)"
+hotkey_field() {
+  /usr/libexec/PlistBuddy -c "Print :AppleSymbolicHotKeys:$1" "${SHOT_PLIST}" 2>/dev/null || echo missing
+}
+check "hotkey.spotlight" "true" "$(hotkey_field 64:enabled)"
+check "hotkey.spotlight.mods" "262144" "$(hotkey_field 64:value:parameters:2)"
+check "hotkey.input-source" "true" "$(hotkey_field 60:enabled)"
+check "hotkey.input-source.key" "49" "$(hotkey_field 60:value:parameters:1)"
+check "hotkey.input-source.mods" "1048576" "$(hotkey_field 60:value:parameters:2)"
 
 echo "==> Done."
 echo "    Note: F-key changes may need logout once."
